@@ -1,0 +1,2274 @@
+```html
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PRO AGENT AI - Autonomous Crypto Trading</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome untuk Ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        darkBg: '#090D16',
+                        cardBg: '#111827',
+                        cardBorder: '#1F2937',
+                        accentCyan: '#06B6D4',
+                        accentPurple: '#8B5CF6',
+                        accentGreen: '#10B981',
+                        accentRed: '#EF4444'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar untuk tampilan mobile bersih */
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #090D16;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1F2937;
+            border-radius: 4px;
+        }
+        /* Animasi Radar / Pulse pada Menu Trade */
+        @keyframes radarSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .radar-sweep {
+            animation: radarSpin 3s linear infinite;
+        }
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.1); }
+        }
+        .live-dot {
+            animation: pulseGlow 1.5s ease-in-out infinite;
+        }
+        /* Sembunyikan scrollbar horizontal pada quick prompts */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 flex justify-center items-center min-h-screen p-0 sm:p-4 select-none">
+
+    <!-- Container Bingkai HP (Mobile Viewport) -->
+    <div class="w-full sm:w-[412px] h-[100dvh] sm:h-[850px] bg-darkBg sm:rounded-[38px] sm:border-[6px] sm:border-slate-800 shadow-2xl shadow-cyan-950/30 flex flex-col overflow-hidden relative">
+        
+        <!-- Status Bar Simulasi (Khusus Desktop Preview) -->
+        <div class="hidden sm:flex justify-between items-center px-6 pt-2 pb-1 text-[11px] font-semibold text-slate-400 bg-darkBg">
+            <span>09:41</span>
+            <div class="w-24 h-4 bg-black rounded-full"></div>
+            <div class="flex items-center gap-1.5">
+                <i class="fas fa-signal"></i>
+                <i class="fas fa-wifi"></i>
+                <i class="fas fa-battery-full text-emerald-400"></i>
+            </div>
+        </div>
+
+        <!-- Global Header App -->
+        <header class="px-4 py-3 bg-darkBg/90 backdrop-blur-md border-b border-slate-800/80 flex justify-between items-center z-20">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-cyan-500 to-purple-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                    <i class="fas fa-robot text-white text-sm"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-sm tracking-wider bg-gradient-to-r from-cyan-400 to-purple-400 bg-clip-text text-transparent">PRO AGENT AI</h1>
+                    <p id="header-subtitle" class="text-[10px] text-slate-400 flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span>
+                        <span id="active-agent-count">10</span> <span data-i18n="agents_online">Agents Online</span>
+                    </p>
+                </div>
+            </div>
+            
+            <!-- Status Wallet Singkat di Header -->
+            <button onclick="switchTab('settings')" class="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700/80 px-2.5 py-1.5 rounded-full text-xs transition">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span class="font-mono text-slate-300 text-[11px]" id="header-wallet-addr">0x7aB...4C9</span>
+            </button>
+        </header>
+
+        <!-- Notifikasi Toast Custom (Pengganti alert) -->
+        <div id="toast-container" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-[360px] pointer-events-none flex flex-col gap-2"></div>
+
+        <!-- MAIN CONTENT AREA (5 MENU VIEWS) -->
+        <main class="flex-1 overflow-y-auto relative pb-20">
+
+            <!-- ==========================================
+                 MENU 1: CLAUDE / AI AGENTS (10 SLOT)
+            =========================================== -->
+            <section id="view-agents" class="p-4 space-y-4">
+                <!-- Sub-Menu Halaman 1: Squad Agents vs API Key Agents -->
+                <div class="grid grid-cols-2 gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-800">
+                    <button onclick="switchAgentSubTab('squad')" id="subtab-squad" class="agent-subtab active py-2 px-3 rounded-lg text-xs font-semibold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 flex items-center justify-center gap-1.5 transition">
+                        <i class="fas fa-robot"></i>
+                        <span data-i18n="subtab_squad">10 AI Agents</span>
+                    </button>
+                    <button onclick="switchAgentSubTab('apikeys')" id="subtab-apikeys" class="agent-subtab py-2 px-3 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 border border-transparent flex items-center justify-center gap-1.5 transition">
+                        <i class="fas fa-key"></i>
+                        <span data-i18n="subtab_apikeys">Agent API Keys</span>
+                    </button>
+                </div>
+
+                <!-- Sub-Halaman A: Daftar 10 Agent AI -->
+                <div id="agent-subview-squad" class="space-y-4">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h2 class="text-base font-bold text-white" data-i18n="squad_title">AI Agent Squad</h2>
+                            <p class="text-xs text-slate-400" data-i18n="squad_subtitle">Kelola 10 slot agen otonom Anda</p>
+                        </div>
+                        <button onclick="toggleAllAgents()" id="btn-toggle-all" data-i18n="activate_all" class="text-xs bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 px-3 py-1.5 rounded-lg font-medium hover:bg-cyan-500/20 transition">
+                            Aktifkan Semua
+                        </button>
+                    </div>
+
+                    <!-- Grid 10 Agent AI -->
+                    <div id="agents-grid" class="grid grid-cols-2 gap-3">
+                        <!-- Di-render otomatis melalui JavaScript -->
+                    </div>
+                </div>
+
+                <!-- Sub-Halaman B: Input & Kelola API Key Tiap Agent -->
+                <div id="agent-subview-apikeys" class="hidden space-y-3.5">
+                    <div class="bg-cardBg border border-cardBorder rounded-2xl p-3.5 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h2 class="text-sm font-bold text-white flex items-center gap-1.5">
+                                    <i class="fas fa-key text-amber-400"></i>
+                                    <span data-i18n="apikey_panel_title">Agent API Key Vault</span>
+                                </h2>
+                                <p class="text-[11px] text-slate-400" data-i18n="apikey_panel_desc">Masukkan API Key masing-masing agent atau terapkan ke semua agent.</p>
+                            </div>
+                            <span id="configured-keys-badge" class="text-[10px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full">0 / 10</span>
+                        </div>
+
+                        <!-- Terapkan 1 API Key ke Semua Agent -->
+                        <div class="pt-2 border-t border-slate-800/80 space-y-2">
+                            <label class="block text-[11px] font-medium text-cyan-300" data-i18n="bulk_apikey_label">Terapkan 1 API Key ke Semua Agent</label>
+                            <div class="flex items-center gap-2">
+                                <input type="password" id="bulk-api-key-input" data-i18n-placeholder="apikey_placeholder" placeholder="Masukkan API Key (sk-... / key...)" class="flex-1 bg-slate-950 border border-slate-700 focus:border-cyan-500 rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-slate-500 focus:outline-none">
+                                <button onclick="applyBulkApiKey()" data-i18n="apply_all_keys" class="bg-gradient-to-r from-cyan-500 to-blue-600 hover:opacity-90 text-white text-[11px] font-semibold px-3 py-2 rounded-xl shrink-0 transition">
+                                    Terapkan Semua
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Daftar Form API Key untuk 10 Agent -->
+                    <div id="agent-apikeys-list" class="space-y-2.5">
+                        <!-- Di-render otomatis melalui JavaScript -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==========================================
+                 MENU 2: CHAT BOT COMMAND CENTER
+            =========================================== -->
+            <section id="view-chat" class="hidden p-4 flex flex-col min-h-full space-y-3">
+                <!-- Header Target Komunikasi Agent -->
+                <div class="bg-cardBg border border-cardBorder rounded-2xl p-3 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <div id="chat-target-badge" class="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center text-[11px] text-white shrink-0 shadow">
+                                <i class="fas fa-users"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-white truncate" data-i18n="chat_bot_ready">AI Command Bot Siap</p>
+                                <p id="chat-target-role" class="text-[10px] text-slate-400 truncate">Kirim perintah ke seluruh skuad AI</p>
+                            </div>
+                        </div>
+                        <button onclick="clearChat()" class="text-[11px] text-slate-400 hover:text-rose-400 bg-slate-900 border border-slate-800 px-2.5 py-1 rounded-lg transition shrink-0">
+                            <i class="fas fa-trash-can mr-1"></i>
+                            <span data-i18n="clear_btn">Bersihkan</span>
+                        </button>
+                    </div>
+
+                    <select id="chat-target-select" onchange="changeChatTarget(this.value)" class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-500 text-xs text-cyan-300 font-semibold rounded-xl px-3 py-2 focus:outline-none">
+                        <option value="all">🌐 Semua Agent (Broadcast - 10)</option>
+                    </select>
+                </div>
+
+                <!-- Area Pesan Chat -->
+                <div id="chat-messages" class="flex-1 bg-slate-950/60 border border-slate-800/80 rounded-2xl p-3 space-y-3 max-h-[340px] overflow-y-auto">
+                    <div class="flex items-start gap-2.5">
+                        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-xs text-white shrink-0 mt-0.5 shadow">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                        <div class="bg-cardBg border border-purple-500/30 rounded-2xl rounded-tl-none p-3 text-xs text-slate-200 leading-relaxed max-w-[85%]" data-i18n="chat_bot_welcome">
+                            Halo Komandan! Semua <span class="text-emerald-400 font-semibold">10 AI Agent</span> terhubung ke jaringan. Berikan perintah strategi trading, alokasi modal, atau manajemen risiko sekarang.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Commands -->
+                <div class="flex gap-2 overflow-x-auto no-scrollbar py-0.5">
+                    <button type="button" onclick="sendQuickCommand(t('cmd_1_full'))" data-i18n="cmd_1_short" class="shrink-0 bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[11px] text-cyan-300 px-3 py-1.5 rounded-xl font-medium transition">
+                        🚀 Deploy Top 3 Agent
+                    </button>
+                    <button type="button" onclick="sendQuickCommand(t('cmd_2_full'))" data-i18n="cmd_2_short" class="shrink-0 bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[11px] text-amber-300 px-3 py-1.5 rounded-xl font-medium transition">
+                        ⚡ Scalping Agresif
+                    </button>
+                    <button type="button" onclick="sendQuickCommand(t('cmd_3_full'))" data-i18n="cmd_3_short" class="shrink-0 bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[11px] text-emerald-300 px-3 py-1.5 rounded-xl font-medium transition">
+                        🛡️ Amankan Profit
+                    </button>
+                </div>
+
+                <!-- Form Input Perintah -->
+                <form onsubmit="handleChatSubmit(event)" class="flex items-center gap-2 pt-1">
+                    <input type="text" id="chat-input" placeholder="Perintahkan 10 AI Agents..." class="flex-1 bg-cardBg border border-slate-700 focus:border-cyan-500 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none">
+                    <button type="submit" class="w-10 h-10 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:opacity-90 text-white flex items-center justify-center shadow-lg transition shrink-0">
+                        <i class="fas fa-paper-plane text-xs"></i>
+                    </button>
+                </form>
+            </section>
+
+            <!-- ==========================================
+                 MENU 3: LIVE TRADE GRAFIK & ANIMASI
+            =========================================== -->
+            <section id="view-trade" class="hidden p-4 space-y-3.5">
+                <!-- Jaringan & Master Auto-Trade -->
+                <div class="bg-cardBg border border-cardBorder rounded-2xl p-3.5 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span id="network-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 live-dot"></span>
+                            <span class="text-xs font-bold text-white">RPC NETWORK</span>
+                        </div>
+                        <select onchange="changeNetwork(this.value)" class="bg-slate-950 border border-slate-700 text-xs font-mono text-cyan-300 rounded-lg px-2.5 py-1 focus:outline-none">
+                            <option value="Arbitrum One">Arbitrum One</option>
+                            <option value="Ethereum Mainnet">Ethereum Mainnet</option>
+                            <option value="Solana Mainnet">Solana Mainnet</option>
+                            <option value="Base Mainnet">Base Mainnet</option>
+                        </select>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-2.5 border-t border-slate-800/80">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold text-white">Master Auto-Trade</span>
+                                <span id="master-status-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">RUNNING</span>
+                            </div>
+                            <p id="master-status-desc" class="text-[11px] text-slate-400 mt-0.5">Semua agen aktif mengeksekusi pasar</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" checked onchange="toggleMasterTrade(this.checked)" class="sr-only peer">
+                            <div class="w-11 h-6 bg-slate-700 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Ringkasan PnL & Radar Eksekusi -->
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div class="col-span-2 bg-cardBg border border-cardBorder rounded-2xl p-3 flex flex-col justify-between">
+                        <span class="text-[10px] text-slate-400" data-i18n="total_profit_24h">Total Profit Kombinasi (24H)</span>
+                        <div class="text-lg font-bold font-mono text-emerald-400 mt-1" id="live-pnl-value">$24,850.40</div>
+                        <span id="trade-signal-overlay" class="text-[10px] font-mono text-cyan-300 truncate mt-1">Apex Trader: BUY ETH/USDT</span>
+                    </div>
+                    <div class="bg-cardBg border border-cardBorder rounded-2xl p-3 flex flex-col items-center justify-center text-center">
+                        <div class="w-11 h-11 rounded-full border border-emerald-500/40 bg-emerald-500/10 relative flex items-center justify-center overflow-hidden">
+                            <div class="w-full h-1/2 bg-gradient-to-t from-emerald-400/40 to-transparent origin-bottom radar-sweep absolute bottom-1/2"></div>
+                            <i class="fas fa-crosshairs text-emerald-400 text-xs relative z-10"></i>
+                        </div>
+                        <span id="radar-status-text" class="text-[10px] text-emerald-400 font-mono mt-1.5">Scanning Blocks...</span>
+                    </div>
+                </div>
+
+                <!-- Grafik Canvas Live Trade -->
+                <div class="bg-cardBg border border-cardBorder rounded-2xl p-3">
+                    <div class="w-full h-40 relative">
+                        <canvas id="tradeCanvas" class="w-full h-full block"></canvas>
+                    </div>
+                </div>
+
+                <!-- Log Eksekusi Agen Langsung -->
+                <div class="bg-cardBg border border-cardBorder rounded-2xl p-3 space-y-2">
+                    <h3 class="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                        <i class="fas fa-bolt text-amber-400"></i>
+                        <span data-i18n="live_exec_log">Log Eksekusi Agen Langsung</span>
+                    </h3>
+                    <div id="live-trade-logs" class="max-h-32 overflow-y-auto font-mono"></div>
+                </div>
+            </section>
+
+            <!-- ==========================================
+                 MENU 4: GLOBAL OPPORTUNITIES (OPEN API KEYS)
+            =========================================== -->
+            <section id="view-opportunities" class="hidden p-4 space-y-4">
+                <!-- Banner Scanner API Terbuka -->
+                <div class="bg-gradient-to-r from-indigo-950 via-purple-950/70 to-slate-900 border border-purple-500/30 rounded-2xl p-3.5">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-bold text-purple-300 flex items-center gap-1.5">
+                            <i class="fas fa-globe text-cyan-400 animate-spin" style="animation-duration: 8s;"></i>
+                            Global Open API Scanner
+                        </span>
+                        <span class="text-[10px] font-mono bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full" data-i18n="apis_connected">162 APIs Connected</span>
+                    </div>
+                    <p class="text-[11px] text-slate-300 leading-relaxed" data-i18n="opp_banner_desc">
+                        Mendeteksi celah arbitrase, lonjakan likuiditas DEX, dan funding rate dari API publik Binance, OKX, Bybit, Jupiter & Uniswap.
+                    </p>
+                </div>
+
+                <!-- Filter Kategori Peluang -->
+                <div class="flex gap-2 overflow-x-auto no-scrollbar">
+                    <button onclick="filterOpps('all', this)" data-i18n="filter_all" class="opp-filter-btn active bg-cyan-500 text-slate-950 font-semibold text-xs px-3 py-1.5 rounded-lg transition">Semua Peluang</button>
+                    <button onclick="filterOpps('arbitrage', this)" data-i18n="filter_arb" class="opp-filter-btn bg-slate-800 text-slate-300 text-xs px-3 py-1.5 rounded-lg transition">Arbitrase CEX/DEX</button>
+                    <button onclick="filterOpps('volume', this)" data-i18n="filter_vol" class="opp-filter-btn bg-slate-800 text-slate-300 text-xs px-3 py-1.5 rounded-lg transition">Volume Spike</button>
+                </div>
+
+                <!-- Daftar Kartu Peluang -->
+                <div id="opportunities-list" class="space-y-3">
+                    <!-- Di-render via JS -->
+                </div>
+            </section>
+
+            <!-- ==========================================
+                 MENU 5: PENGATURAN WALLET & AGENT
+            =========================================== -->
+            <section id="view-settings" class="hidden p-4 space-y-4">
+                <!-- Kartu Web3 Wallet -->
+                <div class="bg-gradient-to-br from-slate-800 via-indigo-950 to-purple-950 border border-indigo-500/40 rounded-2xl p-4 shadow-xl relative overflow-hidden">
+                    <div class="flex justify-between items-center mb-3">
+                        <div class="flex items-center gap-2">
+                            <div class="w-7 h-7 rounded-full bg-orange-500/20 border border-orange-500/40 flex items-center justify-center">
+                                <i class="fas fa-wallet text-orange-400 text-xs"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-bold text-white" id="wallet-status-text" data-i18n="wallet_connected">Web3 Wallet Terhubung</p>
+                                <p class="text-[10px] font-mono text-slate-300" id="wallet-full-addr">0x7aBc98F2...891E4C9</p>
+                            </div>
+                        </div>
+                        <button onclick="toggleWalletConnection()" id="btn-wallet-connect" data-i18n="disconnect" class="text-[10px] font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40 px-2.5 py-1 rounded-lg hover:bg-rose-500/30 transition">
+                            Disconnect
+                        </button>
+                    </div>
+
+                    <div class="my-2">
+                        <p class="text-[11px] text-slate-300" data-i18n="total_balance">Total Saldo Tersedia</p>
+                        <h2 class="text-2xl font-bold font-mono text-white">$18,450.20 <span class="text-xs font-normal text-cyan-300">USDT</span></h2>
+                    </div>
+
+                    <!-- Tombol Aksi Wallet (Send, Receive, Swap, Copy) -->
+                    <div class="grid grid-cols-4 gap-2 mt-4">
+                        <button onclick="openWalletModal('send')" class="bg-white/10 hover:bg-white/20 backdrop-blur-sm py-2 rounded-xl flex flex-col items-center gap-1 transition">
+                            <i class="fas fa-paper-plane text-xs text-cyan-300"></i>
+                            <span class="text-[10px] font-medium" data-i18n="send">Send</span>
+                        </button>
+                        <button onclick="openWalletModal('receive')" class="bg-white/10 hover:bg-white/20 backdrop-blur-sm py-2 rounded-xl flex flex-col items-center gap-1 transition">
+                            <i class="fas fa-qrcode text-xs text-emerald-300"></i>
+                            <span class="text-[10px] font-medium" data-i18n="receive">Receive</span>
+                        </button>
+                        <button onclick="openWalletModal('swap')" class="bg-white/10 hover:bg-white/20 backdrop-blur-sm py-2 rounded-xl flex flex-col items-center gap-1 transition">
+                            <i class="fas fa-repeat text-xs text-purple-300"></i>
+                            <span class="text-[10px] font-medium" data-i18n="swap">Swap</span>
+                        </button>
+                        <button onclick="copyWalletAddress()" class="bg-white/10 hover:bg-white/20 backdrop-blur-sm py-2 rounded-xl flex flex-col items-center gap-1 transition">
+                            <i class="fas fa-copy text-xs text-amber-300"></i>
+                            <span class="text-[10px] font-medium" data-i18n="copy">Copy</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Pengaturan Parameter AI Agent & Multi-Bahasa -->
+                <div class="bg-cardBg border border-cardBorder rounded-2xl p-4 space-y-4">
+                    <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fas fa-sliders text-cyan-400"></i> <span data-i18n="global_agent_settings">Pengaturan Global Agent</span>
+                    </h3>
+
+                    <!-- Pemilih Bahasa (Multi-Language) -->
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                        <div>
+                            <p class="text-xs font-medium text-slate-200 flex items-center gap-1.5">
+                                <i class="fas fa-language text-cyan-400"></i>
+                                <span data-i18n="app_language">Bahasa Aplikasi</span>
+                            </p>
+                            <p class="text-[10px] text-slate-400" data-i18n="app_language_desc">Pilih bahasa antarmuka utama</p>
+                        </div>
+                        <select id="language-select" onchange="changeLanguage(this.value)" class="bg-slate-900 border border-slate-700 text-xs text-cyan-400 font-semibold rounded-lg px-2.5 py-1.5 focus:outline-none">
+                            <option value="id">🇮🇩 Indonesia</option>
+                            <option value="en">🇬🇧 English</option>
+                            <option value="ja">🇯🇵 日本語 (JP)</option>
+                            <option value="ko">🇰🇷 한국어 (KR)</option>
+                            <option value="zh">🇨🇳 简体中文 (CN)</option>
+                            <option value="ar">🇸🇦 العربية (AR)</option>
+                        </select>
+                    </div>
+
+                    <!-- Pemilih Karakter / Gaya Huruf (Character & Script Style) -->
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                        <div>
+                            <p class="text-xs font-medium text-slate-200 flex items-center gap-1.5">
+                                <i class="fas fa-font text-purple-400"></i>
+                                <span data-i18n="char_style">Karakter & Gaya Huruf</span>
+                            </p>
+                            <p class="text-[10px] text-slate-400" data-i18n="char_style_desc">Atur karakter font & arah baca</p>
+                        </div>
+                        <select id="char-style-select" onchange="changeCharacterStyle(this.value)" class="bg-slate-900 border border-slate-700 text-xs text-purple-300 font-semibold rounded-lg px-2.5 py-1.5 focus:outline-none">
+                            <option value="modern">Modern Sans (ABC / あ한中)</option>
+                            <option value="terminal">Cyber Mono (01_ABC)</option>
+                            <option value="serif">Editorial Serif (Aa文)</option>
+                            <option value="rtl">RTL Script (أ ب ج)</option>
+                        </select>
+                    </div>
+
+                    <!-- Slider Batas Risiko -->
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-300" data-i18n="max_risk">Max Risk per Trade</span>
+                            <span id="risk-val" class="font-mono font-bold text-cyan-400">2.5%</span>
+                        </div>
+                        <input type="range" min="0.5" max="10" step="0.5" value="2.5" oninput="document.getElementById('risk-val').innerText = this.value + '%'" class="w-full accent-cyan-500 h-1.5 bg-slate-800 rounded-lg cursor-pointer">
+                    </div>
+
+                    <!-- Pilihan Gas Fee -->
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+                        <div>
+                            <p class="text-xs font-medium text-slate-200" data-i18n="gas_opt">Gas Fee Optimization</p>
+                            <p class="text-[10px] text-slate-400" data-i18n="gas_opt_desc">Prioritas kecepatan eksekusi blok</p>
+                        </div>
+                        <select class="bg-slate-900 border border-slate-700 text-xs text-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none">
+                            <option>Fast (MEV Protected)</option>
+                            <option>Standard</option>
+                            <option>Eco (Low Gas)</option>
+                        </select>
+                    </div>
+
+                    <!-- Toggle Open API Key Sync -->
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+                        <div>
+                            <p class="text-xs font-medium text-slate-200" data-i18n="auto_sync_api">Auto-Sync Public API Keys</p>
+                            <p class="text-[10px] text-slate-400" data-i18n="auto_sync_api_desc">Izinkan agent membaca peluang pasar terbuka</p>
+                        </div>
+                        <input type="checkbox" checked onchange="showToast(t('toast_api_sync'), 'success')" class="w-4 h-4 accent-cyan-500 rounded cursor-pointer">
+                    </div>
+
+                    <!-- Toggle Safety Stop-Loss -->
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+                        <div>
+                            <p class="text-xs font-medium text-slate-200" data-i18n="kill_switch">Emergency Kill-Switch</p>
+                            <p class="text-[10px] text-slate-400" data-i18n="kill_switch_desc">Hentikan otomatis jika drawdown > 10%</p>
+                        </div>
+                        <input type="checkbox" checked onchange="showToast(t('toast_kill_switch'), 'success')" class="w-4 h-4 accent-emerald-500 rounded cursor-pointer">
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- BOTTOM NAVIGATION BAR (5 MENU UTAMA) -->
+        <nav class="absolute bottom-0 inset-x-0 bg-slate-950/95 backdrop-blur-md border-t border-slate-800/90 px-2 py-2 flex justify-around items-center z-30">
+            <button onclick="switchTab('agents')" id="nav-agents" class="nav-btn active flex flex-col items-center justify-center w-16 py-1 text-cyan-400 transition">
+                <i class="fas fa-robot text-base mb-1"></i>
+                <span class="text-[10px] font-semibold" data-i18n="nav_agents">Agents</span>
+            </button>
+            <button onclick="switchTab('chat')" id="nav-chat" class="nav-btn flex flex-col items-center justify-center w-16 py-1 text-slate-500 hover:text-slate-300 transition relative">
+                <i class="fas fa-comment-dots text-base mb-1"></i>
+                <span class="text-[10px] font-medium" data-i18n="nav_chat">Chat Bot</span>
+                <span class="w-2 h-2 rounded-full bg-purple-500 absolute top-1 right-3.5"></span>
+            </button>
+            <button onclick="switchTab('trade')" id="nav-trade" class="nav-btn flex flex-col items-center justify-center w-16 py-1 text-slate-500 hover:text-slate-300 transition">
+                <i class="fas fa-chart-line text-base mb-1"></i>
+                <span class="text-[10px] font-medium" data-i18n="nav_trade">Trade</span>
+            </button>
+            <button onclick="switchTab('opportunities')" id="nav-opportunities" class="nav-btn flex flex-col items-center justify-center w-16 py-1 text-slate-500 hover:text-slate-300 transition">
+                <i class="fas fa-lightbulb text-base mb-1"></i>
+                <span class="text-[10px] font-medium" data-i18n="nav_opp">Peluang</span>
+            </button>
+            <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn flex flex-col items-center justify-center w-16 py-1 text-slate-500 hover:text-slate-300 transition">
+                <i class="fas fa-wallet text-base mb-1"></i>
+                <span class="text-[10px] font-medium" data-i18n="nav_settings">Settings</span>
+            </button>
+        </nav>
+
+        <!-- MODAL WEB3 WALLET (LOGIN PRIVATE KEY / SEED PHRASE, SEND, RECEIVE, SWAP) -->
+        <div id="wallet-action-modal" class="hidden absolute inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+            <div class="w-full bg-cardBg border border-slate-700 rounded-2xl p-4 space-y-3.5 shadow-2xl">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                    <h3 id="wallet-modal-title" class="text-sm font-bold text-white flex items-center gap-2">
+                        <i class="fas fa-wallet text-cyan-400"></i>
+                        <span>Web3 Wallet</span>
+                    </h3>
+                    <button onclick="closeWalletModal()" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-xs transition">
+                        <i class="fas fa-xmark"></i>
+                    </button>
+                </div>
+
+                <!-- Mode Login: Private Key atau Seed Phrase -->
+                <div id="wallet-panel-login" class="hidden space-y-3">
+                    <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                        <button type="button" id="auth-tab-pk" onclick="switchWalletAuthMode('pk')" class="py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition" data-i18n="auth_private_key">
+                            Private Key
+                        </button>
+                        <button type="button" id="auth-tab-seed" onclick="switchWalletAuthMode('seed')" class="py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 border border-transparent transition" data-i18n="auth_seed_phrase">
+                            Seed Phrase
+                        </button>
+                    </div>
+
+                    <div id="wallet-pk-input-wrap" class="space-y-1.5">
+                        <label class="block text-[11px] text-slate-300 font-medium" data-i18n="label_private_key">Private Key (0x... atau 64 hex)</label>
+                        <input type="password" id="wallet-pk-input" placeholder="0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80" class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-500 rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-slate-600 focus:outline-none">
+                    </div>
+
+                    <div id="wallet-seed-input-wrap" class="hidden space-y-1.5">
+                        <label class="block text-[11px] text-slate-300 font-medium" data-i18n="label_seed_phrase">Seed Phrase (12 / 24 kata rahasia)</label>
+                        <textarea id="wallet-seed-input" rows="3" placeholder="witch collapse practice feed shame open despair creek road again ice least" class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-500 rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-slate-600 focus:outline-none resize-none"></textarea>
+                    </div>
+
+                    <p class="text-[10px] text-amber-300/90 bg-amber-500/10 border border-amber-500/25 rounded-xl px-3 py-2" data-i18n="wallet_local_notice">
+                        Simulasi lokal di browser: kunci hanya diproses di memori sesi aktif dan tidak dikirim ke server eksternal.
+                    </p>
+
+                    <button type="button" onclick="submitWalletLogin()" class="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:opacity-95 text-white text-xs font-bold py-2.5 rounded-xl shadow transition" data-i18n="btn_unlock_wallet">
+                        Buka & Hubungkan Wallet
+                    </button>
+                </div>
+
+                <!-- Mode Send -->
+                <div id="wallet-panel-send" class="hidden space-y-3">
+                    <div class="space-y-1">
+                        <label class="block text-[11px] text-slate-400" data-i18n="send_to_label">Alamat Tujuan (0x...)</label>
+                        <input type="text" id="wallet-send-to" placeholder="0x71C7656EC7ab88b098defB751B7401B5f6d8976F" class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-500 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="block text-[11px] text-slate-400" data-i18n="amount_usdt_label">Jumlah (USDT)</label>
+                        <input type="number" id="wallet-send-amount" min="1" step="0.01" placeholder="250.00" class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-500 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none">
+                    </div>
+                    <button type="button" onclick="submitWalletSend()" class="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:opacity-95 text-white text-xs font-bold py-2.5 rounded-xl transition" data-i18n="confirm_send">
+                        Konfirmasi Kirim
+                    </button>
+                </div>
+
+                <!-- Mode Receive -->
+                <div id="wallet-panel-receive" class="hidden space-y-3 text-center">
+                    <div class="w-28 h-28 mx-auto rounded-2xl bg-slate-950 border border-slate-700 flex flex-col items-center justify-center gap-1.5">
+                        <i class="fas fa-qrcode text-4xl text-emerald-400"></i>
+                        <span class="text-[9px] font-mono text-slate-400">EVM / ARB</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400" data-i18n="receive_hint">Kirim aset USDT / ETH / ARB ke alamat berikut:</p>
+                    <div id="modal-receive-address" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-[11px] font-mono text-cyan-300 break-all">
+                        0x7aBc98F2d4190A3b8812C9001891E4C9
+                    </div>
+                    <button type="button" onclick="copyWalletAddress()" class="w-full bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-semibold py-2 rounded-xl transition" data-i18n="copy">
+                        Salin
+                    </button>
+                </div>
+
+                <!-- Mode Swap -->
+                <div id="wallet-panel-swap" class="hidden space-y-3">
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-1">
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span data-i18n="swap_from">Dari</span>
+                            <span>USDT</span>
+                        </div>
+                        <input type="number" id="wallet-swap-amount" min="1" step="0.01" placeholder="500.00" class="w-full bg-transparent text-sm font-mono font-bold text-white focus:outline-none">
+                    </div>
+                    <div class="flex justify-center text-xs text-purple-400">
+                        <i class="fas fa-arrow-down"></i>
+                    </div>
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between text-xs">
+                        <span class="text-slate-400" data-i18n="swap_to">Ke Aset</span>
+                        <select id="wallet-swap-to" class="bg-slate-900 border border-slate-700 text-cyan-300 font-mono rounded-lg px-2 py-1 focus:outline-none">
+                            <option value="ETH">ETH</option>
+                            <option value="ARB">ARB</option>
+                            <option value="SOL">SOL</option>
+                        </select>
+                    </div>
+                    <button type="button" onclick="submitWalletSwap()" class="w-full bg-gradient-to-r from-purple-500 to-indigo-600 hover:opacity-95 text-white text-xs font-bold py-2.5 rounded-xl transition" data-i18n="confirm_swap">
+                        Eksekusi Swap
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // ==========================================
+        // 0. KAMUS MULTI-BAHASA & GAYA KARAKTER HURUF
+        // ==========================================
+        let currentLang = 'id';
+        let currentCharStyle = 'modern';
+
+        const translations = {
+            id: {
+                agents_online: "Agents Online",
+                squad_title: "AI Agent Squad",
+                squad_subtitle: "Kelola 10 slot agen otonom Anda",
+                activate_all: "Aktifkan Semua",
+                clear_btn: "Bersihkan",
+                chat_bot_ready: "AI Command Bot Siap",
+                chat_bot_welcome: 'Halo Komandan! Semua <span class="text-emerald-400 font-semibold">10 AI Agent</span> terhubung ke jaringan. Berikan perintah strategi trading, alokasi modal, atau manajemen risiko sekarang.',
+                cmd_1_short: "🚀 Deploy Top 3 Agent",
+                cmd_1_full: "Analisa kondisi market & deploy $5,000 ke 3 agent terbaik",
+                cmd_2_short: "⚡ Scalping Agresif",
+                cmd_2_full: "Aktifkan mode scalping agresif di Arbitrum",
+                cmd_3_short: "🛡️ Amankan Profit",
+                cmd_3_full: "Pause semua agent & amankan profit ke USDT",
+                chat_placeholder: "Perintahkan 10 AI Agents...",
+                bot_reply_title: "Perintah Diterima & Dikonfirmasi",
+                bot_reply_body: 'Menginstruksikan <span class="text-cyan-400 font-semibold">Apex Trader, Alpha Bot, & Quantum X</span> untuk mengeksekusi:',
+                chat_cleared: "Riwayat perintah dibersihkan. Siap menerima instruksi baru.",
+                master_desc_on: "Semua agen aktif mengeksekusi pasar",
+                master_desc_off: "Eksekusi otomatis dihentikan sementara",
+                total_profit_24h: "Total Profit Kombinasi (24H)",
+                live_exec_log: "Log Eksekusi Agen Langsung",
+                apis_connected: "162 API Terhubung",
+                opp_banner_desc: "Mendeteksi celah arbitrase, lonjakan likuiditas DEX, dan funding rate dari API publik Binance, OKX, Bybit, Jupiter & Uniswap.",
+                filter_all: "Semua Peluang",
+                filter_arb: "Arbitrase CEX/DEX",
+                filter_vol: "Lonjakan Volume",
+                deploy_agent: "Deploy Agent",
+                wallet_connected: "Web3 Wallet Terhubung",
+                wallet_disconnected: "Wallet Terputus",
+                no_active_wallet: "Tidak ada dompet aktif",
+                disconnect: "Putuskan",
+                connect_wallet: "Hubungkan Wallet",
+                total_balance: "Total Saldo Tersedia",
+                send: "Kirim",
+                receive: "Terima",
+                swap: "Tukar",
+                copy: "Salin",
+                global_agent_settings: "Pengaturan Global Agent",
+                app_language: "Bahasa Aplikasi",
+                app_language_desc: "Pilih bahasa antarmuka utama",
+                char_style: "Karakter & Gaya Huruf",
+                char_style_desc: "Atur karakter font & arah baca",
+                max_risk: "Maksimal Risiko per Trade",
+                gas_opt: "Optimasi Biaya Gas",
+                gas_opt_desc: "Prioritas kecepatan eksekusi blok",
+                auto_sync_api: "Auto-Sync Public API Keys",
+                auto_sync_api_desc: "Izinkan agent membaca peluang pasar terbuka",
+                kill_switch: "Emergency Kill-Switch",
+                kill_switch_desc: "Hentikan otomatis jika drawdown > 10%",
+                nav_agents: "Agents",
+                nav_chat: "Chat Bot",
+                nav_trade: "Trade",
+                nav_opp: "Peluang",
+                nav_settings: "Pengaturan",
+                toast_all_on: "Semua 10 AI Agent diaktifkan!",
+                toast_all_off: "Semua AI Agent dijeda",
+                toast_master_on: "Master Auto-Trade DIAKTIFKAN",
+                toast_master_off: "Master Auto-Trade DIJEDA",
+                toast_net_switch: "Beralih ke jaringan",
+                toast_deploy: "Menugaskan Quantum X & Apex Trader ke:",
+                toast_wallet_on: "MetaMask / Web3 Wallet terhubung kembali",
+                toast_wallet_off: "Koneksi Web3 Wallet diputus",
+                toast_copy: "Alamat Wallet disalin ke clipboard!",
+                toast_send: "Membuka modal kirim aset Web3...",
+                toast_receive: "Alamat deposit siap menerima dana",
+                toast_swap: "Membuka DEX Aggregator Swap...",
+                toast_api_sync: "Sinkronisasi API diperbarui",
+                toast_kill_switch: "Pengaturan Kill-Switch disimpan",
+                toast_lang: "Bahasa diubah ke Bahasa Indonesia",
+                toast_char_style: "Gaya karakter & huruf diperbarui",
+                target_all_agents: "🌐 Semua Agent (Broadcast - 10)",
+                target_all_desc: "Kirim perintah ke seluruh skuad AI",
+                chat_with: "Terhubung dengan",
+                chat_switched_to: "Target komunikasi dialihkan ke",
+                subtab_squad: "10 AI Agents",
+                subtab_apikeys: "API Key Agents",
+                apikey_panel_title: "Brankas API Key Agent",
+                apikey_panel_desc: "Masukkan API Key masing-masing agent atau terapkan ke semua agent.",
+                bulk_apikey_label: "Terapkan 1 API Key ke Semua Agent",
+                apikey_placeholder: "Masukkan API Key (sk-... / key...)",
+                apply_all_keys: "Terapkan Semua",
+                save_key: "Simpan",
+                key_saved_status: "API Key Tersimpan",
+                key_empty_status: "Belum Diisi",
+                toast_key_saved: "API Key disimpan untuk",
+                toast_key_cleared: "API Key dihapus untuk",
+                toast_key_empty: "Masukkan API Key terlebih dahulu",
+                toast_bulk_key_saved: "API Key diterapkan ke semua 10 agent",
+                auth_private_key: "Private Key",
+                auth_seed_phrase: "Seed Phrase",
+                label_private_key: "Private Key (0x... atau 64 hex)",
+                label_seed_phrase: "Seed Phrase (12 / 24 kata rahasia)",
+                wallet_local_notice: "Simulasi lokal di browser: kunci hanya diproses di memori sesi aktif dan tidak dikirim ke server eksternal.",
+                btn_unlock_wallet: "Buka & Hubungkan Wallet",
+                send_to_label: "Alamat Tujuan (0x...)",
+                amount_usdt_label: "Jumlah (USDT)",
+                confirm_send: "Konfirmasi Kirim",
+                receive_hint: "Kirim aset USDT / ETH / ARB ke alamat berikut:",
+                swap_from: "Dari",
+                swap_to: "Ke Aset",
+                confirm_swap: "Eksekusi Swap",
+                modal_login_title: "Login Web3 Wallet",
+                modal_send_title: "Kirim Aset Web3",
+                modal_receive_title: "Terima Aset Web3",
+                modal_swap_title: "Tukar Aset (DEX Swap)",
+                toast_wallet_required: "Hubungkan atau login wallet terlebih dahulu",
+                toast_invalid_key: "Private Key / Seed Phrase tidak valid",
+                toast_wallet_imported: "Wallet berhasil terhubung & diimpor",
+                toast_tx_sent: "Transaksi terkirim",
+                toast_swap_done: "Swap berhasil dieksekusi",
+                toast_fill_fields: "Lengkapi alamat tujuan dan nominal terlebih dahulu"
+            },
+            en: {
+                agents_online: "Agents Online",
+                squad_title: "AI Agent Squad",
+                squad_subtitle: "Manage your 10 autonomous agent slots",
+                activate_all: "Activate All",
+                clear_btn: "Clear",
+                chat_bot_ready: "AI Command Bot Ready",
+                chat_bot_welcome: 'Hello Commander! All <span class="text-emerald-400 font-semibold">10 AI Agents</span> are connected to the network. Issue your trading strategy, capital allocation, or risk commands now.',
+                cmd_1_short: "🚀 Deploy Top 3 Agents",
+                cmd_1_full: "Analyze market conditions & deploy $5,000 across top 3 agents",
+                cmd_2_short: "⚡ Aggressive Scalping",
+                cmd_2_full: "Enable aggressive scalping mode on Arbitrum",
+                cmd_3_short: "🛡️ Secure Profits",
+                cmd_3_full: "Pause all agents & secure profits into USDT",
+                chat_placeholder: "Command 10 AI Agents...",
+                bot_reply_title: "Command Received & Confirmed",
+                bot_reply_body: 'Instructing <span class="text-cyan-400 font-semibold">Apex Trader, Alpha Bot, & Quantum X</span> to execute:',
+                chat_cleared: "Command history cleared. Ready for new instructions.",
+                master_desc_on: "All active agents are executing trades",
+                master_desc_off: "Automated execution temporarily paused",
+                total_profit_24h: "Total Combined Profit (24H)",
+                live_exec_log: "Live Agent Execution Log",
+                apis_connected: "162 APIs Connected",
+                opp_banner_desc: "Scanning arbitrage gaps, DEX liquidity spikes, and funding rates from public APIs on Binance, OKX, Bybit, Jupiter & Uniswap.",
+                filter_all: "All Opportunities",
+                filter_arb: "CEX/DEX Arbitrage",
+                filter_vol: "Volume Spike",
+                deploy_agent: "Deploy Agent",
+                wallet_connected: "Web3 Wallet Connected",
+                wallet_disconnected: "Wallet Disconnected",
+                no_active_wallet: "No active wallet",
+                disconnect: "Disconnect",
+                connect_wallet: "Connect Wallet",
+                total_balance: "Total Available Balance",
+                send: "Send",
+                receive: "Receive",
+                swap: "Swap",
+                copy: "Copy",
+                global_agent_settings: "Global Agent Settings",
+                app_language: "App Language",
+                app_language_desc: "Select primary interface language",
+                char_style: "Character & Font Style",
+                char_style_desc: "Set script characters & text direction",
+                max_risk: "Max Risk per Trade",
+                gas_opt: "Gas Fee Optimization",
+                gas_opt_desc: "Block execution speed priority",
+                auto_sync_api: "Auto-Sync Public API Keys",
+                auto_sync_api_desc: "Allow agents to read open market opportunities",
+                kill_switch: "Emergency Kill-Switch",
+                kill_switch_desc: "Auto-halt if drawdown exceeds 10%",
+                nav_agents: "Agents",
+                nav_chat: "Chat Bot",
+                nav_trade: "Trade",
+                nav_opp: "Alpha",
+                nav_settings: "Settings",
+                toast_all_on: "All 10 AI Agents activated!",
+                toast_all_off: "All AI Agents paused",
+                toast_master_on: "Master Auto-Trade ENABLED",
+                toast_master_off: "Master Auto-Trade PAUSED",
+                toast_net_switch: "Switched network to",
+                toast_deploy: "Deploying Quantum X & Apex Trader to:",
+                toast_wallet_on: "MetaMask / Web3 Wallet reconnected",
+                toast_wallet_off: "Web3 Wallet disconnected",
+                toast_copy: "Wallet address copied to clipboard!",
+                toast_send: "Opening Web3 asset transfer modal...",
+                toast_receive: "Deposit address ready to receive funds",
+                toast_swap: "Opening DEX Aggregator Swap...",
+                toast_api_sync: "API sync settings updated",
+                toast_kill_switch: "Kill-Switch settings saved",
+                toast_lang: "Language switched to English",
+                toast_char_style: "Character & font style updated",
+                target_all_agents: "🌐 All Agents (Broadcast - 10)",
+                target_all_desc: "Send commands to the entire AI squad",
+                chat_with: "Connected to",
+                chat_switched_to: "Chat target switched to",
+                subtab_squad: "10 AI Agents",
+                subtab_apikeys: "Agent API Keys",
+                apikey_panel_title: "Agent API Key Vault",
+                apikey_panel_desc: "Enter an API Key for each agent or apply one to all agents.",
+                bulk_apikey_label: "Apply 1 API Key to All Agents",
+                apikey_placeholder: "Enter API Key (sk-... / key...)",
+                apply_all_keys: "Apply All",
+                save_key: "Save",
+                key_saved_status: "API Key Saved",
+                key_empty_status: "Not Set",
+                toast_key_saved: "API Key saved for",
+                toast_key_cleared: "API Key removed for",
+                toast_key_empty: "Please enter an API Key first",
+                toast_bulk_key_saved: "API Key applied to all 10 agents",
+                auth_private_key: "Private Key",
+                auth_seed_phrase: "Seed Phrase",
+                label_private_key: "Private Key (0x... or 64 hex)",
+                label_seed_phrase: "Seed Phrase (12 / 24 secret words)",
+                wallet_local_notice: "Local browser simulation: keys stay in active session memory and are never sent to external servers.",
+                btn_unlock_wallet: "Unlock & Connect Wallet",
+                send_to_label: "Recipient Address (0x...)",
+                amount_usdt_label: "Amount (USDT)",
+                confirm_send: "Confirm Send",
+                receive_hint: "Send USDT / ETH / ARB assets to this address:",
+                swap_from: "From",
+                swap_to: "To Asset",
+                confirm_swap: "Execute Swap",
+                modal_login_title: "Web3 Wallet Login",
+                modal_send_title: "Send Web3 Assets",
+                modal_receive_title: "Receive Web3 Assets",
+                modal_swap_title: "Token Swap (DEX)",
+                toast_wallet_required: "Please connect or import a wallet first",
+                toast_invalid_key: "Invalid Private Key or Seed Phrase",
+                toast_wallet_imported: "Wallet connected & imported successfully",
+                toast_tx_sent: "Transaction sent",
+                toast_swap_done: "Swap executed successfully",
+                toast_fill_fields: "Please fill in recipient address and amount"
+            },
+            ja: {
+                agents_online: "エージェント稼働中",
+                squad_title: "AIエージェント部隊",
+                squad_subtitle: "10スロットの自律エージェントを管理",
+                activate_all: "すべて有効化",
+                clear_btn: "消去",
+                chat_bot_ready: "AIコマンドボット準備完了",
+                chat_bot_welcome: '司令官！全 <span class="text-emerald-400 font-semibold">10体のAIエージェント</span> が接続されています。取引戦略や資金配分の指示を入力してください。',
+                cmd_1_short: "🚀 上位3体を展開",
+                cmd_1_full: "市場を分析し、上位3エージェントに$5,000を配分",
+                cmd_2_short: "⚡ 高速スキャルピング",
+                cmd_2_full: "Arbitrumで積極的なスキャルピングを有効化",
+                cmd_3_short: "🛡️ 利益を確保",
+                cmd_3_full: "全エージェントを一時停止しUSDTへ利益確定",
+                chat_placeholder: "10体のAIエージェントに指示...",
+                bot_reply_title: "コマンドを受信・確認しました",
+                bot_reply_body: '<span class="text-cyan-400 font-semibold">Apex Trader、Alpha Bot、Quantum X</span> に実行を指示中:',
+                chat_cleared: "コマンド履歴を消去しました。新しい指示を待機中。",
+                master_desc_on: "アクティブなエージェントが市場で取引中",
+                master_desc_off: "自動取引は一時停止中です",
+                total_profit_24h: "24時間 合計利益",
+                live_exec_log: "リアルタイム実行ログ",
+                apis_connected: "162 API接続済み",
+                opp_banner_desc: "Binance、OKX、Bybit、Jupiter、Uniswapの公開APIから裁定機会やDEX流動性急増を検知します。",
+                filter_all: "すべての機会",
+                filter_arb: "CEX/DEX 裁定",
+                filter_vol: "出来高急増",
+                deploy_agent: "展開する",
+                wallet_connected: "Web3ウォレット接続中",
+                wallet_disconnected: "ウォレット未接続",
+                no_active_wallet: "アクティブなウォレットなし",
+                disconnect: "切断",
+                connect_wallet: "ウォレット接続",
+                total_balance: "利用可能残高",
+                send: "送信",
+                receive: "受取",
+                swap: "スワップ",
+                copy: "コピー",
+                global_agent_settings: "グローバルエージェント設定",
+                app_language: "アプリ言語",
+                app_language_desc: "表示言語を選択",
+                char_style: "文字・フォントスタイル",
+                char_style_desc: "文字種と表示方向を設定",
+                max_risk: "1トレードあたりの最大リスク",
+                gas_opt: "ガス代最適化",
+                gas_opt_desc: "ブロック実行速度の優先度",
+                auto_sync_api: "公開APIキー自動同期",
+                auto_sync_api_desc: "オープン市場データの読み取りを許可",
+                kill_switch: "緊急キルスイッチ",
+                kill_switch_desc: "ドローダウン10%超で自動停止",
+                nav_agents: "Agents",
+                nav_chat: "チャット",
+                nav_trade: "Trade",
+                nav_opp: "機会",
+                nav_settings: "設定",
+                toast_all_on: "全10体のAIエージェントを有効化しました！",
+                toast_all_off: "全AIエージェントを一時停止しました",
+                toast_master_on: "マスター自動取引が有効になりました",
+                toast_master_off: "マスター自動取引を一時停止しました",
+                toast_net_switch: "ネットワークを切り替えました:",
+                toast_deploy: "Quantum X と Apex Trader を展開中:",
+                toast_wallet_on: "Web3ウォレットに再接続しました",
+                toast_wallet_off: "Web3ウォレットを切断しました",
+                toast_copy: "ウォレットアドレスをコピーしました！",
+                toast_send: "Web3送金モーダルを開いています...",
+                toast_receive: "入金アドレスの準備ができました",
+                toast_swap: "DEXアグリゲーターを開いています...",
+                toast_api_sync: "API同期設定を更新しました",
+                toast_kill_switch: "キルスイッチ設定を保存しました",
+                toast_lang: "言語を日本語に変更しました",
+                toast_char_style: "文字・フォントスタイルを更新しました",
+                target_all_agents: "🌐 全エージェント (一斉送信 - 10)",
+                target_all_desc: "全AI部隊へコマンドを送信",
+                chat_with: "接続先:",
+                chat_switched_to: "チャット送信先を変更しました:",
+                subtab_squad: "10 AI Agents",
+                subtab_apikeys: "APIキー設定",
+                apikey_panel_title: "エージェントAPIキー管理",
+                apikey_panel_desc: "各エージェントのAPIキーを入力するか、全エージェントに一括適用します。",
+                bulk_apikey_label: "1つのAPIキーを全エージェントに適用",
+                apikey_placeholder: "APIキーを入力 (sk-... / key...)",
+                apply_all_keys: "一括適用",
+                save_key: "保存",
+                key_saved_status: "保存済み",
+                key_empty_status: "未設定",
+                toast_key_saved: "APIキーを保存しました:",
+                toast_key_cleared: "APIキーを削除しました:",
+                toast_key_empty: "先にAPIキーを入力してください",
+                toast_bulk_key_saved: "全10エージェントにAPIキーを適用しました",
+                auth_private_key: "秘密鍵",
+                auth_seed_phrase: "シードフレーズ",
+                label_private_key: "秘密鍵 (0x... または64文字の16進数)",
+                label_seed_phrase: "シードフレーズ (12 / 24単語)",
+                wallet_local_notice: "ブラウザ内シミュレーション：鍵は現在のセッションメモリのみで使用され外部へ送信されません。",
+                btn_unlock_wallet: "ウォレットを解除して接続",
+                send_to_label: "送信先アドレス (0x...)",
+                amount_usdt_label: "数量 (USDT)",
+                confirm_send: "送信を確定",
+                receive_hint: "USDT / ETH / ARB の受取アドレス:",
+                swap_from: "送金元",
+                swap_to: "交換先",
+                confirm_swap: "スワップ実行",
+                modal_login_title: "Web3ウォレットログイン",
+                modal_send_title: "Web3資産を送信",
+                modal_receive_title: "Web3資産を受取",
+                modal_swap_title: "トークンスワップ",
+                toast_wallet_required: "先にウォレットを接続またはログインしてください",
+                toast_invalid_key: "秘密鍵またはシードフレーズが無効です",
+                toast_wallet_imported: "ウォレットを接続しました",
+                toast_tx_sent: "送金トランザクションを送信しました",
+                toast_swap_done: "スワップが完了しました",
+                toast_fill_fields: "送信先アドレスと数量を入力してください"
+            },
+            ko: {
+                agents_online: "에이전트 온라인",
+                squad_title: "AI 에이전트 스쿼드",
+                squad_subtitle: "10개의 자율 에이전트 슬롯 관리",
+                activate_all: "전체 활성화",
+                clear_btn: "지우기",
+                chat_bot_ready: "AI 커맨드 봇 준비 완료",
+                chat_bot_welcome: '사령관님! <span class="text-emerald-400 font-semibold">10개 AI 에이전트</span>가 모두 연결되었습니다. 전략, 자본 배분 또는 리스크 명령을 입력하세요.',
+                cmd_1_short: "🚀 상위 3개 배포",
+                cmd_1_full: "시장 분석 후 상위 3개 에이전트에 $5,000 배포",
+                cmd_2_short: "⚡ 공격적 스캘핑",
+                cmd_2_full: "Arbitrum에서 공격적 스캘핑 모드 활성화",
+                cmd_3_short: "🛡️ 수익 보호",
+                cmd_3_full: "모든 에이전트 일시정지 및 USDT로 수익 확보",
+                chat_placeholder: "10개 AI 에이전트에 명령...",
+                bot_reply_title: "명령 수신 및 확인됨",
+                bot_reply_body: '<span class="text-cyan-400 font-semibold">Apex Trader, Alpha Bot, Quantum X</span> 실행 지시:',
+                chat_cleared: "명령 기록이 지워졌습니다. 새 지시를 기다립니다.",
+                master_desc_on: "활성 에이전트가 시장을 실행 중입니다",
+                master_desc_off: "자동 실행이 일시 중지되었습니다",
+                total_profit_24h: "24시간 통합 수익",
+                live_exec_log: "실시간 에이전트 실행 로그",
+                apis_connected: "162개 API 연결됨",
+                opp_banner_desc: "Binance, OKX, Bybit, Jupiter, Uniswap 공개 API에서 차익거래와 DEX 거래량 급증을 탐지합니다.",
+                filter_all: "전체 기회",
+                filter_arb: "CEX/DEX 차익",
+                filter_vol: "거래량 급증",
+                deploy_agent: "에이전트 배포",
+                wallet_connected: "Web3 지갑 연결됨",
+                wallet_disconnected: "지갑 연결 끊김",
+                no_active_wallet: "활성 지갑 없음",
+                disconnect: "연결 해제",
+                connect_wallet: "지갑 연결",
+                total_balance: "사용 가능 잔액",
+                send: "보내기",
+                receive: "받기",
+                swap: "스왑",
+                copy: "복사",
+                global_agent_settings: "글로벌 에이전트 설정",
+                app_language: "앱 언어",
+                app_language_desc: "기본 인터페이스 언어 선택",
+                char_style: "문자 및 글꼴 스타일",
+                char_style_desc: "문자 집합 및 텍스트 방향 설정",
+                max_risk: "거래당 최대 리스크",
+                gas_opt: "가스비 최적화",
+                gas_opt_desc: "블록 실행 속도 우선순위",
+                auto_sync_api: "공개 API 키 자동 동기화",
+                auto_sync_api_desc: "에이전트의 공개 시장 기회 읽기 허용",
+                kill_switch: "긴급 킬 스위치",
+                kill_switch_desc: "낙폭 10% 초과 시 자동 중단",
+                nav_agents: "에이전트",
+                nav_chat: "챗봇",
+                nav_trade: "거래",
+                nav_opp: "기회",
+                nav_settings: "설정",
+                toast_all_on: "10개 AI 에이전트가 모두 활성화되었습니다!",
+                toast_all_off: "모든 AI 에이전트가 일시정지되었습니다",
+                toast_master_on: "마스터 자동매매 활성화됨",
+                toast_master_off: "마스터 자동매매 일시정지됨",
+                toast_net_switch: "네트워크 전환:",
+                toast_deploy: "Quantum X 및 Apex Trader 배포 중:",
+                toast_wallet_on: "Web3 지갑이 다시 연결되었습니다",
+                toast_wallet_off: "Web3 지갑 연결이 해제되었습니다",
+                toast_copy: "지갑 주소가 복사되었습니다!",
+                toast_send: "Web3 전송 모달을 여는 중...",
+                toast_receive: "입금 주소가 준비되었습니다",
+                toast_swap: "DEX 애그리게이터를 여는 중...",
+                toast_api_sync: "API 동기화 설정이 업데이트되었습니다",
+                toast_kill_switch: "킬 스위치 설정이 저장되었습니다",
+                toast_lang: "언어가 한국어로 변경되었습니다",
+                toast_char_style: "문자 및 글꼴 스타일이 업데이트되었습니다",
+                target_all_agents: "🌐 전체 에이전트 (브로드캐스트 - 10)",
+                target_all_desc: "전체 AI 스쿼드에 명령 전송",
+                chat_with: "연결 대상:",
+                chat_switched_to: "채팅 대상 변경됨:",
+                subtab_squad: "10 AI Agents",
+                subtab_apikeys: "에이전트 API 키",
+                apikey_panel_title: "에이전트 API 키 보관함",
+                apikey_panel_desc: "각 에이전트의 API 키를 입력하거나 전체 에이전트에 적용하세요.",
+                bulk_apikey_label: "1개 API 키를 전체 에이전트에 적용",
+                apikey_placeholder: "API 키 입력 (sk-... / key...)",
+                apply_all_keys: "전체 적용",
+                save_key: "저장",
+                key_saved_status: "저장됨",
+                key_empty_status: "미입력",
+                toast_key_saved: "API 키 저장됨:",
+                toast_key_cleared: "API 키 삭제됨:",
+                toast_key_empty: "먼저 API 키를 입력하세요",
+                toast_bulk_key_saved: "10개 에이전트 전체에 API 키가 적용되었습니다",
+                auth_private_key: "개인 키",
+                auth_seed_phrase: "시드 구문",
+                label_private_key: "개인 키 (0x... 또는 64자 16진수)",
+                label_seed_phrase: "시드 구문 (12 / 24단어)",
+                wallet_local_notice: "브라우저 로컬 시뮬레이션: 키는 현재 세션 메모리에만 유지되며 외부 서버로 전송되지 않습니다.",
+                btn_unlock_wallet: "지갑 잠금 해제 및 연결",
+                send_to_label: "받는 주소 (0x...)",
+                amount_usdt_label: "수량 (USDT)",
+                confirm_send: "전송 확인",
+                receive_hint: "USDT / ETH / ARB 입금 주소:",
+                swap_from: "보내는 자산",
+                swap_to: "받는 자산",
+                confirm_swap: "스왑 실행",
+                modal_login_title: "Web3 지갑 로그인",
+                modal_send_title: "Web3 자산 보내기",
+                modal_receive_title: "Web3 자산 받기",
+                modal_swap_title: "토큰 스왑",
+                toast_wallet_required: "먼저 지갑을 연결하거나 로그인하세요",
+                toast_invalid_key: "유효하지 않은 개인 키 또는 시드 구문입니다",
+                toast_wallet_imported: "지갑이 연결되었습니다",
+                toast_tx_sent: "전송 트랜잭션이 제출되었습니다",
+                toast_swap_done: "스왑이 완료되었습니다",
+                toast_fill_fields: "받는 주소와 수량을 입력하세요"
+            },
+            zh: {
+                agents_online: "代理在线",
+                squad_title: "AI 代理战队",
+                squad_subtitle: "管理您的 10 个自主代理槽位",
+                activate_all: "全部启用",
+                clear_btn: "清空",
+                chat_bot_ready: "AI 指令机器人已就绪",
+                chat_bot_welcome: '指挥官您好！全部 <span class="text-emerald-400 font-semibold">10 个 AI 代理</span> 已接入网络。请发送交易策略、资金分配或风控指令。',
+                cmd_1_short: "🚀 部署前三代理",
+                cmd_1_full: "分析市场并将 $5,000 分配给表现最佳的 3 个代理",
+                cmd_2_short: "⚡ 激进剥头皮",
+                cmd_2_full: "在 Arbitrum 启用激进剥头皮模式",
+                cmd_3_short: "🛡️ 锁定利润",
+                cmd_3_full: "暂停所有代理并将利润转为 USDT",
+                chat_placeholder: "向 10 个 AI 代理发送指令...",
+                bot_reply_title: "指令已接收并确认",
+                bot_reply_body: '正在指示 <span class="text-cyan-400 font-semibold">Apex Trader、Alpha Bot 与 Quantum X</span> 执行:',
+                chat_cleared: "指令历史已清空，等待新指令。",
+                master_desc_on: "活跃代理正在自动执行交易",
+                master_desc_off: "自动执行已暂停",
+                total_profit_24h: "24小时 综合利润",
+                live_exec_log: "实时代理执行日志",
+                apis_connected: "已连接 162 个 API",
+                opp_banner_desc: "扫描 Binance、OKX、Bybit、Jupiter 和 Uniswap 公开 API 的套利价差与 DEX 成交量激增。",
+                filter_all: "全部机会",
+                filter_arb: "CEX/DEX 套利",
+                filter_vol: "成交量激增",
+                deploy_agent: "部署代理",
+                wallet_connected: "Web3 钱包已连接",
+                wallet_disconnected: "钱包已断开",
+                no_active_wallet: "无活跃钱包",
+                disconnect: "断开",
+                connect_wallet: "连接钱包",
+                total_balance: "可用余额",
+                send: "发送",
+                receive: "接收",
+                swap: "兑换",
+                copy: "复制",
+                global_agent_settings: "全局代理设置",
+                app_language: "应用语言",
+                app_language_desc: "选择主界面语言",
+                char_style: "字符与字体样式",
+                char_style_desc: "设置字符集与文本方向",
+                max_risk: "单笔最大风险",
+                gas_opt: "Gas 费优化",
+                gas_opt_desc: "区块执行速度优先级",
+                auto_sync_api: "自动同步公开 API 密钥",
+                auto_sync_api_desc: "允许代理读取开放市场机会",
+                kill_switch: "紧急熔断开关",
+                kill_switch_desc: "回撤超过 10% 时自动停止",
+                nav_agents: "代理",
+                nav_chat: "对话",
+                nav_trade: "交易",
+                nav_opp: "机会",
+                nav_settings: "设置",
+                toast_all_on: "全部 10 个 AI 代理已启用！",
+                toast_all_off: "所有 AI 代理已暂停",
+                toast_master_on: "主自动交易已启用",
+                toast_master_off: "主自动交易已暂停",
+                toast_net_switch: "已切换网络至:",
+                toast_deploy: "正在部署 Quantum X 与 Apex Trader 至:",
+                toast_wallet_on: "Web3 钱包已重新连接",
+                toast_wallet_off: "Web3 钱包已断开连接",
+                toast_copy: "钱包地址已复制到剪贴板！",
+                toast_send: "正在打开 Web3 转账窗口...",
+                toast_receive: "收款地址已就绪",
+                toast_swap: "正在打开 DEX 聚合兑换...",
+                toast_api_sync: "API 同步设置已更新",
+                toast_kill_switch: "紧急熔断设置已保存",
+                toast_lang: "语言已切换为简体中文",
+                toast_char_style: "字符与字体样式已更新",
+                target_all_agents: "🌐 全部代理 (广播 - 10)",
+                target_all_desc: "向整个 AI 战队发送指令",
+                chat_with: "当前连接:",
+                chat_switched_to: "聊天目标已切换为:",
+                subtab_squad: "10 AI Agents",
+                subtab_apikeys: "代理 API 密钥",
+                apikey_panel_title: "代理 API 密钥库",
+                apikey_panel_desc: "为每个代理输入 API 密钥，或一键应用到所有代理。",
+                bulk_apikey_label: "将单个 API 密钥应用到所有代理",
+                apikey_placeholder: "输入 API 密钥 (sk-... / key...)",
+                apply_all_keys: "全部应用",
+                save_key: "保存",
+                key_saved_status: "已保存",
+                key_empty_status: "未设置",
+                toast_key_saved: "已保存 API 密钥:",
+                toast_key_cleared: "已移除 API 密钥:",
+                toast_key_empty: "请先输入 API 密钥",
+                toast_bulk_key_saved: "已将 API 密钥应用到全部 10 个代理",
+                auth_private_key: "私钥",
+                auth_seed_phrase: "助记词",
+                label_private_key: "私钥 (0x... 或 64 位十六进制)",
+                label_seed_phrase: "助记词 (12 / 24 个词)",
+                wallet_local_notice: "本地浏览器模拟：密钥仅保存在当前会话内存中，不会发送到外部服务器。",
+                btn_unlock_wallet: "解锁并连接钱包",
+                send_to_label: "接收地址 (0x...)",
+                amount_usdt_label: "数量 (USDT)",
+                confirm_send: "确认发送",
+                receive_hint: "接收 USDT / ETH / ARB 的钱包地址：",
+                swap_from: "支付",
+                swap_to: "兑换为",
+                confirm_swap: "执行兑换",
+                modal_login_title: "Web3 钱包登录",
+                modal_send_title: "发送 Web3 资产",
+                modal_receive_title: "接收 Web3 资产",
+                modal_swap_title: "代币闪兑",
+                toast_wallet_required: "请先连接或导入钱包",
+                toast_invalid_key: "私钥或助记词格式无效",
+                toast_wallet_imported: "钱包已成功连接",
+                toast_tx_sent: "转账交易已发送",
+                toast_swap_done: "兑换已完成",
+                toast_fill_fields: "请填写接收地址和金额"
+            },
+            ar: {
+                agents_online: "الوكلاء متصلون",
+                squad_title: "فريق وكلاء الذكاء",
+                squad_subtitle: "إدارة 10 خانات لوكلاء التداول الذاتيين",
+                activate_all: "تفعيل الكل",
+                clear_btn: "مسح",
+                chat_bot_ready: "بوت الأوامر جاهز",
+                chat_bot_welcome: 'مرحباً أيها القائد! جميع <span class="text-emerald-400 font-semibold">10 وكلاء ذكاء اصطناعي</span> متصلون بالشبكة. أرسل أوامر الاستراتيجية أو إدارة المخاطر الآن.',
+                cmd_1_short: "🚀 نشر أفضل 3 وكلاء",
+                cmd_1_full: "تحليل السوق وتخصيص $5,000 لأفضل 3 وكلاء",
+                cmd_2_short: "⚡ سكالبينج سريع",
+                cmd_2_full: "تفعيل وضع السكالبينج السريع على Arbitrum",
+                cmd_3_short: "🛡️ تأمين الأرباح",
+                cmd_3_full: "إيقاف الوكلاء مؤقتاً وتأمين الأرباح بعملة USDT",
+                chat_placeholder: "أصدر أمراً لـ 10 وكلاء...",
+                bot_reply_title: "تم استلام الأمر وتأكيده",
+                bot_reply_body: 'توجيه <span class="text-cyan-400 font-semibold">Apex Trader و Alpha Bot و Quantum X</span> للتنفيذ:',
+                chat_cleared: "تم مسح سجل الأوامر. جاهز لتعليمات جديدة.",
+                master_desc_on: "الوكلاء النشطون ينفذون الصفقات تلقائياً",
+                master_desc_off: "التنفيذ التلقائي متوقف مؤقتاً",
+                total_profit_24h: "إجمالي الربح المدمج (24س)",
+                live_exec_log: "سجل التنفيذ المباشر للوكلاء",
+                apis_connected: "162 API متصل",
+                opp_banner_desc: "رصد فرص المراجحة وارتفاع سيولة DEX من واجهات Binance و OKX و Bybit و Jupiter و Uniswap المفتوحة.",
+                filter_all: "كل الفرص",
+                filter_arb: "مراجحة CEX/DEX",
+                filter_vol: "طفرة السيولة",
+                deploy_agent: "نشر وكيل",
+                wallet_connected: "محفظة Web3 متصلة",
+                wallet_disconnected: "المحفظة غير متصلة",
+                no_active_wallet: "لا توجد محفظة نشطة",
+                disconnect: "قطع الاتصال",
+                connect_wallet: "ربط المحفظة",
+                total_balance: "الرصيد المتاح",
+                send: "إرسال",
+                receive: "استلام",
+                swap: "مبادلة",
+                copy: "نسخ",
+                global_agent_settings: "إعدادات الوكلاء العامة",
+                app_language: "لغة التطبيق",
+                app_language_desc: "اختر لغة الواجهة الرئيسية",
+                char_style: "نمط الأحرف والخط",
+                char_style_desc: "تخصيص نوع الحروف واتجاه النص",
+                max_risk: "أقصى مخاطرة للصفقة",
+                gas_opt: "تحسين رسوم الغاز",
+                gas_opt_desc: "أولوية سرعة تنفيذ الكتل",
+                auto_sync_api: "مزامنة مفاتيح API العامة",
+                auto_sync_api_desc: "السماح للوكلاء بقراءة فرص السوق المفتوحة",
+                kill_switch: "مفتاح الإيقاف الطارئ",
+                kill_switch_desc: "إيقاف تلقائي عند تجاوز التراجع 10%",
+                nav_agents: "الوكلاء",
+                nav_chat: "المحادثة",
+                nav_trade: "التداول",
+                nav_opp: "الفرص",
+                nav_settings: "الإعدادات",
+                toast_all_on: "تم تفعيل جميع وكلاء الذكاء الـ 10!",
+                toast_all_off: "تم إيقاف جميع الوكلاء مؤقتاً",
+                toast_master_on: "تم تفعيل التداول التلقائي الرئيسي",
+                toast_master_off: "تم إيقاف التداول التلقائي الرئيسي",
+                toast_net_switch: "تم التبديل إلى الشبكة:",
+                toast_deploy: "نشر Quantum X و Apex Trader على:",
+                toast_wallet_on: "تمت إعادة ربط محفظة Web3",
+                toast_wallet_off: "تم قطع اتصال محفظة Web3",
+                toast_copy: "تم نسخ عنوان المحفظة!",
+                toast_send: "فتح نافذة إرسال أصول Web3...",
+                toast_receive: "عنوان الإيداع جاهز لاستلام الأموال",
+                toast_swap: "فتح مجمع مبادلة DEX...",
+                toast_api_sync: "تم تحديث إعدادات مزامنة API",
+                toast_kill_switch: "تم حفظ إعدادات الإيقاف الطارئ",
+                toast_lang: "تم تغيير اللغة إلى العربية",
+                toast_char_style: "تم تحديث نمط الأحرف والخط",
+                target_all_agents: "🌐 جميع الوكلاء (بث عام - 10)",
+                target_all_desc: "إرسال أمر إلى كامل فريق الذكاء",
+                chat_with: "متصل بـ:",
+                chat_switched_to: "تم تغيير هدف المحادثة إلى:",
+                subtab_squad: "10 AI Agents",
+                subtab_apikeys: "مفاتيح API للوكلاء",
+                apikey_panel_title: "خزنة مفاتيح API للوكلاء",
+                apikey_panel_desc: "أدخل مفتاح API لكل وكيل أو طبقه على جميع الوكلاء.",
+                bulk_apikey_label: "تطبيق مفتاح API واحد على جميع الوكلاء",
+                apikey_placeholder: "أدخل مفتاح API (sk-... / key...)",
+                apply_all_keys: "تطبيق للكل",
+                save_key: "حفظ",
+                key_saved_status: "تم الحفظ",
+                key_empty_status: "غير محدد",
+                toast_key_saved: "تم حفظ مفتاح API لـ",
+                toast_key_cleared: "تم حذف مفتاح API لـ",
+                toast_key_empty: "يرجى إدخال مفتاح API أولاً",
+                toast_bulk_key_saved: "تم تطبيق مفتاح API على جميع الوكلاء الـ 10",
+                auth_private_key: "المفتاح الخاص",
+                auth_seed_phrase: "عبارة الاسترداد",
+                label_private_key: "المفتاح الخاص (0x... أو 64 رمزاً)",
+                label_seed_phrase: "عبارة الاسترداد (12 / 24 كلمة)",
+                wallet_local_notice: "محاكاة محلية في المتصفح: تبقى المفاتيح في ذاكرة الجلسة فقط ولا تُرسل لأي خادم خارجي.",
+                btn_unlock_wallet: "فتح وربط المحفظة",
+                send_to_label: "عنوان المستلم (0x...)",
+                amount_usdt_label: "المبلغ (USDT)",
+                confirm_send: "تأكيد الإرسال",
+                receive_hint: "عنوان استلام USDT / ETH / ARB:",
+                swap_from: "من",
+                swap_to: "إلى عملة",
+                confirm_swap: "تنفيذ المبادلة",
+                modal_login_title: "تسجيل دخول محفظة Web3",
+                modal_send_title: "إرسال أصول Web3",
+                modal_receive_title: "استلام أصول Web3",
+                modal_swap_title: "مبادلة الرموز",
+                toast_wallet_required: "يرجى ربط المحفظة أو تسجيل الدخول أولاً",
+                toast_invalid_key: "المفتاح الخاص أو عبارة الاسترداد غير صالحة",
+                toast_wallet_imported: "تم ربط المحفظة بنجاح",
+                toast_tx_sent: "تم إرسال المعاملة",
+                toast_swap_done: "تم تنفيذ المبادلة بنجاح",
+                toast_fill_fields: "يرجى إدخال عنوان المستلم والمبلغ"
+            }
+        };
+
+        function t(key) {
+            return (translations[currentLang] && translations[currentLang][key]) || translations.en[key] || key;
+        }
+
+        function changeCharacterStyle(style) {
+            currentCharStyle = style;
+            const mainEl = document.querySelector('main');
+            const bodyEl = document.body;
+
+            bodyEl.classList.remove('font-sans', 'font-mono', 'font-serif');
+            if (style === 'terminal') {
+                bodyEl.classList.add('font-mono');
+            } else if (style === 'serif') {
+                bodyEl.classList.add('font-serif');
+            } else {
+                bodyEl.classList.add('font-sans');
+            }
+
+            if (mainEl) {
+                mainEl.setAttribute('dir', (style === 'rtl' || currentLang === 'ar') ? 'rtl' : 'ltr');
+            }
+
+            showToast(t('toast_char_style'), 'info');
+        }
+
+        function changeLanguage(lang) {
+            currentLang = lang;
+            document.documentElement.lang = lang;
+
+            const langSelect = document.getElementById('language-select');
+            if (langSelect && langSelect.value !== lang) {
+                langSelect.value = lang;
+            }
+
+            // Otomatis sesuaikan arah baca RTL untuk bahasa Arab jika gaya masih default
+            const mainEl = document.querySelector('main');
+            const charSelect = document.getElementById('char-style-select');
+            if (mainEl) {
+                if (lang === 'ar') {
+                    mainEl.setAttribute('dir', 'rtl');
+                    if (charSelect && currentCharStyle === 'modern') {
+                        charSelect.value = 'rtl';
+                        currentCharStyle = 'rtl';
+                    }
+                } else if (currentCharStyle !== 'rtl') {
+                    mainEl.setAttribute('dir', 'ltr');
+                }
+            }
+            
+            // Update semua elemen dengan atribut data-i18n
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (translations[lang] && translations[lang][key]) {
+                    el.innerHTML = translations[lang][key];
+                }
+            });
+
+            // Perbarui placeholder input chat
+            const chatInput = document.getElementById('chat-input');
+            if (chatInput) {
+                chatInput.placeholder = t('chat_placeholder');
+            }
+            const bulkKeyInput = document.getElementById('bulk-api-key-input');
+            if (bulkKeyInput) {
+                bulkKeyInput.placeholder = t('apikey_placeholder');
+            }
+            renderAgentApiKeys();
+
+            // Perbarui opsi & deskripsi target chat saat ganti bahasa
+            populateChatTargetOptions();
+            updateChatTargetHeader();
+
+            // Perbarui status dinamis yang sedang aktif
+            const desc = document.getElementById('master-status-desc');
+            if (desc) desc.innerText = isMasterTradeOn ? t('master_desc_on') : t('master_desc_off');
+
+            const walletStatus = document.getElementById('wallet-status-text');
+            const fullAddr = document.getElementById('wallet-full-addr');
+            const btnWallet = document.getElementById('btn-wallet-connect');
+            if (walletStatus && fullAddr && btnWallet) {
+                walletStatus.innerText = isWalletConnected ? t('wallet_connected') : t('wallet_disconnected');
+                if (!isWalletConnected) fullAddr.innerText = t('no_active_wallet');
+                btnWallet.innerText = isWalletConnected ? t('disconnect') : t('connect_wallet');
+            }
+
+            // Re-render daftar peluang agar tombol "Deploy Agent" ikut menyesuaikan
+            renderOpportunities(currentOppFilter);
+            showToast(t('toast_lang'), 'success');
+        }
+
+        // ==========================================
+        // 1. DATA 10 AI AGENTS (MENU 1)
+        // ==========================================
+        const agentsData = [
+            { id: 1, name: "Apex Trader", role: "Scalping", pair: "BTC/USDT", profit: "+4.2%", active: true, apiKey: "", icon: "fa-bolt", color: "from-cyan-500 to-blue-600" },
+            { id: 2, name: "Sentinel AI", role: "Risk Guard", pair: "ETH/USDT", profit: "+2.8%", active: true, apiKey: "", icon: "fa-shield-halved", color: "from-emerald-500 to-teal-600" },
+            { id: 3, name: "Alpha Bot", role: "Trend Follow", pair: "SOL/USDC", profit: "+6.1%", active: true, apiKey: "", icon: "fa-rocket", color: "from-purple-500 to-indigo-600" },
+            { id: 4, name: "Quantum X", role: "Arbitrage", pair: "ARB/ETH", profit: "+3.5%", active: true, apiKey: "", icon: "fa-atom", color: "from-pink-500 to-rose-600" },
+            { id: 5, name: "Volt Sniper", role: "DEX Sniper", pair: "JUP/SOL", profit: "+8.4%", active: true, apiKey: "", icon: "fa-crosshairs", color: "from-amber-500 to-orange-600" },
+            { id: 6, name: "Neural Net", role: "Pattern AI", pair: "AVAX/USDT", profit: "+1.9%", active: true, apiKey: "", icon: "fa-brain", color: "from-indigo-500 to-blue-600" },
+            { id: 7, name: "Matrix Grid", role: "Liquidity", pair: "LINK/ETH", profit: "+3.1%", active: true, apiKey: "", icon: "fa-table-cells", color: "from-teal-500 to-emerald-600" },
+            { id: 8, name: "Omega Pulse", role: "Sentiment", pair: "DOGE/USDT", profit: "+5.0%", active: true, apiKey: "", icon: "fa-wave-square", color: "from-violet-500 to-purple-600" },
+            { id: 9, name: "Titan Yield", role: "Staking/LP", pair: "USDT/USDC", profit: "+1.2%", active: true, apiKey: "", icon: "fa-gem", color: "from-sky-500 to-cyan-600" },
+            { id: 10, name: "Echo Copy", role: "Whale Track", pair: "PEPE/USDT", profit: "+7.3%", active: true, apiKey: "", icon: "fa-satellite-dish", color: "from-fuchsia-500 to-pink-600" }
+        ];
+
+        function switchAgentSubTab(subTab) {
+            const squadView = document.getElementById('agent-subview-squad');
+            const keysView = document.getElementById('agent-subview-apikeys');
+            const btnSquad = document.getElementById('subtab-squad');
+            const btnKeys = document.getElementById('subtab-apikeys');
+
+            if (!squadView || !keysView || !btnSquad || !btnKeys) return;
+
+            if (subTab === 'apikeys') {
+                squadView.classList.add('hidden');
+                keysView.classList.remove('hidden');
+
+                btnKeys.className = 'agent-subtab active py-2 px-3 rounded-lg text-xs font-semibold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 flex items-center justify-center gap-1.5 transition';
+                btnSquad.className = 'agent-subtab py-2 px-3 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 border border-transparent flex items-center justify-center gap-1.5 transition';
+                renderAgentApiKeys();
+            } else {
+                keysView.classList.add('hidden');
+                squadView.classList.remove('hidden');
+
+                btnSquad.className = 'agent-subtab active py-2 px-3 rounded-lg text-xs font-semibold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 flex items-center justify-center gap-1.5 transition';
+                btnKeys.className = 'agent-subtab py-2 px-3 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 border border-transparent flex items-center justify-center gap-1.5 transition';
+            }
+        }
+
+        function maskApiKey(key) {
+            if (!key) return '';
+            if (key.length <= 8) return '••••••••';
+            return `${key.slice(0, 4)}••••${key.slice(-4)}`;
+        }
+
+        function renderAgentApiKeys() {
+            const list = document.getElementById('agent-apikeys-list');
+            const badge = document.getElementById('configured-keys-badge');
+            if (!list) return;
+
+            const savedCount = agentsData.filter(a => a.apiKey && a.apiKey.trim().length > 0).length;
+            if (badge) {
+                badge.innerText = `${savedCount} / ${agentsData.length}`;
+            }
+
+            list.innerHTML = '';
+            agentsData.forEach(agent => {
+                const hasKey = Boolean(agent.apiKey && agent.apiKey.trim().length > 0);
+                const row = document.createElement('div');
+                row.className = 'bg-cardBg border border-cardBorder rounded-2xl p-3 space-y-2';
+                row.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <div class="w-7 h-7 rounded-lg bg-gradient-to-br ${agent.color} flex items-center justify-center shrink-0">
+                                <i class="fas ${agent.icon} text-white text-xs"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-white truncate">${agent.name}</p>
+                                <p class="text-[10px] text-slate-400 font-mono">${agent.role} • ${hasKey ? maskApiKey(agent.apiKey) : t('key_empty_status')}</p>
+                            </div>
+                        </div>
+                        <span class="text-[10px] font-mono px-2 py-0.5 rounded border ${hasKey ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-slate-800 text-slate-400 border-slate-700'}">
+                            ${hasKey ? t('key_saved_status') : t('key_empty_status')}
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <input type="password" id="api-key-input-${agent.id}" value="${escapeHTML(agent.apiKey || '')}" placeholder="${escapeHTML(t('apikey_placeholder'))}" class="flex-1 bg-slate-950 border border-slate-700 focus:border-cyan-500 rounded-xl px-2.5 py-1.5 text-xs font-mono text-white placeholder-slate-500 focus:outline-none">
+                        <button onclick="toggleKeyVisibility(${agent.id})" title="Show/Hide" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-xs shrink-0 transition">
+                            <i class="fas fa-eye" id="eye-icon-${agent.id}"></i>
+                        </button>
+                        <button onclick="saveAgentApiKey(${agent.id})" class="bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-[11px] font-semibold px-2.5 py-1.5 rounded-xl shrink-0 transition">
+                            ${t('save_key')}
+                        </button>
+                        ${hasKey ? `<button onclick="clearAgentApiKey(${agent.id})" title="Clear" class="w-8 h-8 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 flex items-center justify-center text-xs shrink-0 transition"><i class="fas fa-xmark"></i></button>` : ''}
+                    </div>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        function toggleKeyVisibility(agentId) {
+            const input = document.getElementById(`api-key-input-${agentId}`);
+            const icon = document.getElementById(`eye-icon-${agentId}`);
+            if (!input) return;
+            if (input.type === 'password') {
+                input.type = 'text';
+                if (icon) icon.className = 'fas fa-eye-slash';
+            } else {
+                input.type = 'password';
+                if (icon) icon.className = 'fas fa-eye';
+            }
+        }
+
+        function saveAgentApiKey(agentId) {
+            const input = document.getElementById(`api-key-input-${agentId}`);
+            const agent = agentsData.find(a => a.id === agentId);
+            if (!input || !agent) return;
+            const val = input.value.trim();
+            if (!val) {
+                showToast(t('toast_key_empty'), 'info');
+                return;
+            }
+            agent.apiKey = val;
+            renderAgentApiKeys();
+            showToast(`${t('toast_key_saved')} ${agent.name}`, 'success');
+        }
+
+        function clearAgentApiKey(agentId) {
+            const agent = agentsData.find(a => a.id === agentId);
+            if (!agent) return;
+            agent.apiKey = '';
+            renderAgentApiKeys();
+            showToast(`${t('toast_key_cleared')} ${agent.name}`, 'info');
+        }
+
+        function applyBulkApiKey() {
+            const bulkInput = document.getElementById('bulk-api-key-input');
+            if (!bulkInput) return;
+            const keyVal = bulkInput.value.trim();
+            if (!keyVal) {
+                showToast(t('toast_key_empty'), 'info');
+                return;
+            }
+            agentsData.forEach(a => {
+                a.apiKey = keyVal;
+            });
+            bulkInput.value = '';
+            renderAgentApiKeys();
+            showToast(t('toast_bulk_key_saved'), 'success');
+        }
+
+        function renderAgents() {
+            const grid = document.getElementById('agents-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+            let activeCount = 0;
+
+            agentsData.forEach(agent => {
+                if (agent.active) activeCount++;
+                const card = document.createElement('div');
+                card.className = `bg-cardBg border ${agent.active ? 'border-slate-700/90' : 'border-slate-800/50 opacity-60'} rounded-2xl p-3 flex flex-col justify-between transition`;
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-9 h-9 rounded-xl bg-gradient-to-br ${agent.color} flex items-center justify-center shadow-md">
+                            <i class="fas ${agent.icon} text-white text-sm"></i>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" ${agent.active ? 'checked' : ''} onchange="toggleSingleAgent(${agent.id})" class="sr-only peer">
+                            <div class="w-8 h-4 bg-slate-700 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-emerald-500"></div>
+                        </label>
+                    </div>
+                    <div>
+                        <h3 class="text-xs font-bold text-white truncate">${agent.name}</h3>
+                        <p class="text-[10px] text-slate-400">${agent.role}</p>
+                    </div>
+                    <div class="flex justify-between items-center mt-2.5 pt-2 border-t border-slate-800/80 text-[10px] font-mono">
+                        <span class="text-slate-300">${agent.pair}</span>
+                        <span class="text-emerald-400 font-semibold">${agent.profit}</span>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+
+            const countEl = document.getElementById('active-agent-count');
+            if (countEl) countEl.innerText = activeCount;
+        }
+
+        function toggleSingleAgent(id) {
+            const agent = agentsData.find(a => a.id === id);
+            if (agent) {
+                agent.active = !agent.active;
+                renderAgents();
+                const statusLabel = currentLang === 'id' ? (agent.active ? 'diaktifkan' : 'dinonaktifkan') : (agent.active ? 'activated' : 'deactivated');
+                showToast(`${agent.name} ${statusLabel}`, agent.active ? 'success' : 'info');
+            }
+        }
+
+        function toggleAllAgents() {
+            const anyInactive = agentsData.some(a => !a.active);
+            agentsData.forEach(a => a.active = anyInactive);
+            renderAgents();
+            showToast(anyInactive ? t('toast_all_on') : t('toast_all_off'), 'success');
+        }
+
+        // ==========================================
+        // 2. LOGIKA CHAT BOT COMMAND CENTER (MENU 2)
+        // ==========================================
+        let selectedChatTarget = 'all';
+
+        function populateChatTargetOptions() {
+            const select = document.getElementById('chat-target-select');
+            if (!select) return;
+            const prevVal = selectedChatTarget;
+            select.innerHTML = `<option value="all">${t('target_all_agents')}</option>`;
+            agentsData.forEach(agent => {
+                const statusIcon = agent.active ? '🟢' : '⚪';
+                const opt = document.createElement('option');
+                opt.value = String(agent.id);
+                opt.textContent = `${statusIcon} ${agent.name} (${agent.role})`;
+                select.appendChild(opt);
+            });
+            select.value = prevVal;
+        }
+
+        function updateChatTargetHeader() {
+            const badge = document.getElementById('chat-target-badge');
+            const roleDesc = document.getElementById('chat-target-role');
+            if (!badge || !roleDesc) return;
+
+            if (selectedChatTarget === 'all') {
+                badge.className = 'w-7 h-7 rounded-lg bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center text-[11px] text-white shrink-0 shadow';
+                badge.innerHTML = '<i class="fas fa-users"></i>';
+                roleDesc.innerText = t('target_all_desc');
+            } else {
+                const agent = agentsData.find(a => String(a.id) === String(selectedChatTarget));
+                if (agent) {
+                    badge.className = `w-7 h-7 rounded-lg bg-gradient-to-br ${agent.color} flex items-center justify-center text-[11px] text-white shrink-0 shadow`;
+                    badge.innerHTML = `<i class="fas ${agent.icon}"></i>`;
+                    const stateTxt = agent.active ? (currentLang === 'id' ? 'Aktif' : 'Active') : (currentLang === 'id' ? 'Standby' : 'Standby');
+                    roleDesc.innerText = `${agent.role} • ${agent.pair} • ${stateTxt}`;
+                }
+            }
+        }
+
+        function changeChatTarget(val) {
+            selectedChatTarget = val;
+            updateChatTargetHeader();
+            const label = val === 'all'
+                ? (currentLang === 'id' ? 'Semua Agent (10)' : 'All Agents (10)')
+                : (agentsData.find(a => String(a.id) === String(val))?.name || 'Agent');
+            showToast(`${t('chat_switched_to')} ${label}`, 'info');
+        }
+
+        function handleChatSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById('chat-input');
+            const msg = input.value.trim();
+            if (!msg) return;
+            sendQuickCommand(msg);
+            input.value = '';
+        }
+
+        function buildAgentReplyContent(agent, cmdText) {
+            const safeCmd = escapeHTML(cmdText);
+            if (!agent) {
+                return `
+                    <p class="font-semibold text-purple-400">${t('bot_reply_title')} (All 10 Agents)</p>
+                    <p class="leading-relaxed">${t('bot_reply_body')} <em>"${safeCmd}"</em>.</p>
+                    <div class="flex flex-wrap gap-1.5 pt-1">
+                        <span class="text-[10px] font-mono bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded">✓ 10 Agents Synced</span>
+                        <span class="text-[10px] font-mono bg-cyan-500/20 text-cyan-300 px-2 py-0.5 rounded">✓ Slippage 0.2%</span>
+                    </div>
+                `;
+            }
+
+            const replyId = {
+                1: `Memantau mikro-volatilitas <strong>${agent.pair}</strong>. Siap mengeksekusi scalping cepat untuk perintah: <em>"${safeCmd}"</em>.`,
+                2: `Batas risiko pada <strong>${agent.pair}</strong> telah dikunci. Stop-loss dinamis aktif merespons: <em>"${safeCmd}"</em>.`,
+                3: `Momentum tren pada <strong>${agent.pair}</strong> terdeteksi. Menyesuaikan posisi mengikuti: <em>"${safeCmd}"</em>.`,
+                4: `Memindai selisih harga lintas pool untuk <strong>${agent.pair}</strong> atas instruksi: <em>"${safeCmd}"</em>.`,
+                5: `Radar likuiditas DEX siaga pada <strong>${agent.pair}</strong>. Menunggu entry optimal untuk: <em>"${safeCmd}"</em>.`,
+                6: `Model pola teknikal <strong>${agent.pair}</strong> diperbarui sesuai arahan: <em>"${safeCmd}"</em>.`,
+                7: `Penyeimbangan grid likuiditas <strong>${agent.pair}</strong> dijadwalkan untuk: <em>"${safeCmd}"</em>.`,
+                8: `Analisis sentimen sosial & orderflow <strong>${agent.pair}</strong> berjalan untuk: <em>"${safeCmd}"</em>.`,
+                9: `Optimasi yield & LP <strong>${agent.pair}</strong> dihitung ulang mengikuti: <em>"${safeCmd}"</em>.`,
+                10: `Pelacakan dompet whale pada <strong>${agent.pair}</strong> diselaraskan dengan: <em>"${safeCmd}"</em>.`
+            };
+
+            const replyEn = {
+                1: `Monitoring micro-volatility on <strong>${agent.pair}</strong>. Ready for rapid scalping on: <em>"${safeCmd}"</em>.`,
+                2: `Risk guardrails on <strong>${agent.pair}</strong> are locked in. Dynamic stop-loss active for: <em>"${safeCmd}"</em>.`,
+                3: `Trend momentum on <strong>${agent.pair}</strong> detected. Adjusting entries for: <em>"${safeCmd}"</em>.`,
+                4: `Scanning cross-pool spreads on <strong>${agent.pair}</strong> for instruction: <em>"${safeCmd}"</em>.`,
+                5: `DEX liquidity sniper armed on <strong>${agent.pair}</strong>. Awaiting clean fill for: <em>"${safeCmd}"</em>.`,
+                6: `Chart pattern neural weights for <strong>${agent.pair}</strong> updated for: <em>"${safeCmd}"</em>.`,
+                7: `Liquidity grid ranges on <strong>${agent.pair}</strong> rebalanced for: <em>"${safeCmd}"</em>.`,
+                8: `Social sentiment & flow tracker on <strong>${agent.pair}</strong> tuned to: <em>"${safeCmd}"</em>.`,
+                9: `Yield & LP allocation on <strong>${agent.pair}</strong> recalculated for: <em>"${safeCmd}"</em>.`,
+                10: `Whale wallet tracker on <strong>${agent.pair}</strong> aligned with: <em>"${safeCmd}"</em>.`
+            };
+
+            const bodyText = (currentLang === 'id' ? replyId[agent.id] : replyEn[agent.id]) || safeCmd;
+            return `
+                <div class="flex items-center justify-between gap-2 mb-1">
+                    <span class="font-semibold text-cyan-300">${agent.name}</span>
+                    <span class="text-[10px] font-mono text-slate-400">${agent.role} • ${agent.pair}</span>
+                </div>
+                <p class="leading-relaxed">${bodyText}</p>
+                <div class="flex flex-wrap gap-1.5 pt-1.5">
+                    <span class="text-[10px] font-mono bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded">✓ ${agent.profit} 24H</span>
+                    <span class="text-[10px] font-mono bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded">${agent.active ? 'ONLINE' : 'STANDBY'}</span>
+                </div>
+            `;
+        }
+
+        function sendQuickCommand(text) {
+            const chatBox = document.getElementById('chat-messages');
+            const targetAgent = selectedChatTarget === 'all'
+                ? null
+                : agentsData.find(a => String(a.id) === String(selectedChatTarget));
+
+            const targetTag = targetAgent
+                ? `<div class="text-[10px] text-cyan-200/80 mb-0.5 font-mono">@${escapeHTML(targetAgent.name)}</div>`
+                : '';
+
+            const userBubble = document.createElement('div');
+            userBubble.className = 'flex justify-end';
+            userBubble.innerHTML = `
+                <div class="bg-gradient-to-r from-cyan-600 to-blue-600 text-white rounded-2xl rounded-tr-none px-3.5 py-2.5 text-xs max-w-[80%] shadow-md">
+                    ${targetTag}
+                    <div>${escapeHTML(text)}</div>
+                </div>
+            `;
+            chatBox.appendChild(userBubble);
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            setTimeout(() => {
+                const avatarGrad = targetAgent ? targetAgent.color : 'from-purple-500 to-indigo-600';
+                const avatarIcon = targetAgent ? targetAgent.icon : 'fa-robot';
+                const borderAccent = targetAgent ? 'border-cyan-500/30' : 'border-purple-500/30';
+
+                const botBubble = document.createElement('div');
+                botBubble.className = 'flex items-start gap-2.5';
+                botBubble.innerHTML = `
+                    <div class="w-7 h-7 rounded-lg bg-gradient-to-br ${avatarGrad} flex items-center justify-center shrink-0 mt-1 shadow">
+                        <i class="fas ${avatarIcon} text-xs text-white"></i>
+                    </div>
+                    <div class="bg-cardBg border ${borderAccent} rounded-2xl rounded-tl-none p-3 text-xs text-slate-200 max-w-[85%] space-y-1">
+                        ${buildAgentReplyContent(targetAgent, text)}
+                    </div>
+                `;
+                chatBox.appendChild(botBubble);
+                chatBox.scrollTop = chatBox.scrollHeight;
+            }, 550);
+        }
+
+        function clearChat() {
+            const chatBox = document.getElementById('chat-messages');
+            chatBox.innerHTML = `
+                <div class="text-center text-[11px] text-slate-500 py-2">${t('chat_cleared')}</div>
+            `;
+        }
+
+        // ==========================================
+        // 3. LIVE TRADE GRAFIK & ANIMASI (MENU 3)
+        // ==========================================
+        let isMasterTradeOn = true;
+        let chartPoints = [45, 52, 49, 60, 58, 65, 72, 68, 79, 85, 82, 94, 90, 105, 112];
+        let pnlTotal = 24850.40;
+
+        function toggleMasterTrade(checked) {
+            isMasterTradeOn = checked;
+            const badge = document.getElementById('master-status-badge');
+            const desc = document.getElementById('master-status-desc');
+            const radarText = document.getElementById('radar-status-text');
+            const netDot = document.getElementById('network-dot');
+
+            if (isMasterTradeOn) {
+                badge.innerText = 'RUNNING';
+                badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+                desc.innerText = t('master_desc_on');
+                radarText.innerText = 'Scanning Blocks...';
+                radarText.className = 'text-[10px] text-emerald-400 font-mono mt-0.5';
+                netDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 live-dot';
+                showToast(t('toast_master_on'), 'success');
+            } else {
+                badge.innerText = 'PAUSED';
+                badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30';
+                desc.innerText = t('master_desc_off');
+                radarText.innerText = 'System Standby';
+                radarText.className = 'text-[10px] text-slate-400 font-mono mt-0.5';
+                netDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+                showToast(t('toast_master_off'), 'info');
+            }
+        }
+
+        function changeNetwork(netName) {
+            showToast(`${t('toast_net_switch')} ${netName}`, 'info');
+            addTradeLog(`SYSTEM`, `Switched RPC to ${netName}`, `0ms`);
+        }
+
+        function drawTradeChart() {
+            const canvas = document.getElementById('tradeCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            
+            const rect = canvas.parentElement.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return;
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            ctx.strokeStyle = 'rgba(30, 41, 59, 0.6)';
+            ctx.lineWidth = 1;
+            for (let i = 1; i < 4; i++) {
+                const y = (h / 4) * i;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+            }
+
+            const minVal = Math.min(...chartPoints) - 10;
+            const maxVal = Math.max(...chartPoints) + 10;
+            const stepX = w / (chartPoints.length - 1);
+
+            const grad = ctx.createLinearGradient(0, 0, 0, h);
+            grad.addColorStop(0, isMasterTradeOn ? 'rgba(16, 185, 129, 0.35)' : 'rgba(148, 163, 184, 0.2)');
+            grad.addColorStop(1, 'rgba(9, 13, 22, 0)');
+
+            ctx.beginPath();
+            chartPoints.forEach((val, idx) => {
+                const x = idx * stepX;
+                const y = h - ((val - minVal) / (maxVal - minVal)) * (h - 30) - 10;
+                if (idx === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+
+            ctx.lineTo(w, h);
+            ctx.lineTo(0, h);
+            ctx.closePath();
+            ctx.fillStyle = grad;
+            ctx.fill();
+
+            ctx.beginPath();
+            chartPoints.forEach((val, idx) => {
+                const x = idx * stepX;
+                const y = h - ((val - minVal) / (maxVal - minVal)) * (h - 30) - 10;
+                if (idx === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.strokeStyle = isMasterTradeOn ? '#10B981' : '#94A3B8';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            const lastX = (chartPoints.length - 1) * stepX;
+            const lastY = h - ((chartPoints[chartPoints.length - 1] - minVal) / (maxVal - minVal)) * (h - 30) - 10;
+            ctx.beginPath();
+            ctx.arc(lastX, lastY, 4, 0, Math.PI * 2);
+            ctx.fillStyle = isMasterTradeOn ? '#34D399' : '#CBD5E1';
+            ctx.fill();
+        }
+
+        function addTradeLog(agentName, action, profit) {
+            const logContainer = document.getElementById('live-trade-logs');
+            if (!logContainer) return;
+            const item = document.createElement('div');
+            item.className = 'flex justify-between items-center py-1 border-b border-slate-800/60 text-[10px]';
+            item.innerHTML = `
+                <div>
+                    <span class="text-cyan-400 font-bold">${agentName}</span>
+                    <span class="text-slate-300 ml-1">${action}</span>
+                </div>
+                <span class="text-emerald-400 font-semibold">${profit}</span>
+            `;
+            logContainer.prepend(item);
+            if (logContainer.children.length > 8) {
+                logContainer.removeChild(logContainer.lastChild);
+            }
+        }
+
+        setInterval(() => {
+            if (!isMasterTradeOn) return;
+            const last = chartPoints[chartPoints.length - 1];
+            const delta = (Math.random() - 0.42) * 8;
+            const nextVal = Math.max(20, last + delta);
+            chartPoints.shift();
+            chartPoints.push(nextVal);
+
+            const profitStep = (Math.random() * 14.5);
+            pnlTotal += profitStep;
+            const pnlEl = document.getElementById('live-pnl-value');
+            if (pnlEl) pnlEl.innerText = `$${pnlTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+            const sampleAgents = ['Apex Trader', 'Quantum X', 'Volt Sniper', 'Alpha Bot', 'Echo Copy'];
+            const samplePairs = ['BUY ETH/USDT', 'ARB SOL/USDC', 'LONG BTC/USDT', 'SWAP ARB/ETH'];
+            const randAgent = sampleAgents[Math.floor(Math.random() * sampleAgents.length)];
+            const randPair = samplePairs[Math.floor(Math.random() * samplePairs.length)];
+            
+            const overlay = document.getElementById('trade-signal-overlay');
+            if (overlay) overlay.innerText = `${randAgent}: ${randPair}`;
+
+            addTradeLog(randAgent, randPair, `+$${profitStep.toFixed(2)}`);
+            drawTradeChart();
+        }, 2000);
+
+        // ==========================================
+        // 4. GLOBAL OPPORTUNITIES (OPEN API KEYS - MENU 4)
+        // ==========================================
+        let currentOppFilter = 'all';
+        const opportunitiesData = [
+            {
+                id: 1,
+                type: 'arbitrage',
+                title: 'Binance ↔ OKX Arbitrage',
+                pair: 'ETH / USDT',
+                spread: '+1.38% Spread',
+                source: 'Public Orderbook API',
+                estProfit: '+$142 / cycle',
+                badgeColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30'
+            },
+            {
+                id: 2,
+                type: 'volume',
+                title: 'Solana DEX Volume Spike',
+                pair: 'JUP / USDC',
+                spread: '+410% Vol (15m)',
+                source: 'Jupiter Aggregator API',
+                estProfit: 'High Momentum',
+                badgeColor: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/30'
+            },
+            {
+                id: 3,
+                type: 'arbitrage',
+                title: 'Bybit Futures Funding Gap',
+                pair: 'BTC-PERP',
+                spread: '0.085% / 8h',
+                source: 'Bybit Open Tickers API',
+                estProfit: 'Delta Neutral',
+                badgeColor: 'text-purple-400 bg-purple-500/10 border-purple-500/30'
+            },
+            {
+                id: 4,
+                type: 'volume',
+                title: 'Uniswap V3 Liquidity Imbalance',
+                pair: 'ARB / ETH',
+                spread: '+0.92% Pool Gap',
+                source: 'TheGraph Subgraph API',
+                estProfit: '+$88 / swap',
+                badgeColor: 'text-amber-400 bg-amber-500/10 border-amber-500/30'
+            }
+        ];
+
+        function renderOpportunities(filter = 'all') {
+            currentOppFilter = filter;
+            const list = document.getElementById('opportunities-list');
+            if (!list) return;
+            list.innerHTML = '';
+
+            const filtered = filter === 'all' ? opportunitiesData : opportunitiesData.filter(o => o.type === filter);
+
+            filtered.forEach(opp => {
+                const item = document.createElement('div');
+                item.className = 'bg-cardBg border border-cardBorder rounded-2xl p-3.5 space-y-2.5';
+                item.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span class="text-[10px] font-mono text-slate-400"><i class="fas fa-plug text-cyan-400 mr-1"></i>${opp.source}</span>
+                            <h3 class="text-xs font-bold text-white mt-0.5">${opp.title}</h3>
+                        </div>
+                        <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded border ${opp.badgeColor}">${opp.spread}</span>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-800/80">
+                        <div class="text-[11px]">
+                            <span class="text-slate-400">Pair:</span> <span class="font-mono text-white font-semibold">${opp.pair}</span>
+                            <span class="mx-1.5 text-slate-600">|</span>
+                            <span class="text-emerald-400 font-mono">${opp.estProfit}</span>
+                        </div>
+                        <button onclick="deployOpportunity('${opp.title}')" class="bg-gradient-to-r from-cyan-500 to-blue-600 hover:opacity-90 text-white text-[11px] font-semibold px-3 py-1.5 rounded-lg shadow transition">
+                            ${t('deploy_agent')}
+                        </button>
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function filterOpps(category, btnEl) {
+            document.querySelectorAll('.opp-filter-btn').forEach(b => {
+                b.className = 'opp-filter-btn bg-slate-800 text-slate-300 text-xs px-3 py-1.5 rounded-lg transition';
+            });
+            btnEl.className = 'opp-filter-btn active bg-cyan-500 text-slate-950 font-semibold text-xs px-3 py-1.5 rounded-lg transition';
+            renderOpportunities(category);
+        }
+
+        function deployOpportunity(title) {
+            showToast(`${t('toast_deploy')} ${title}`, 'success');
+            addTradeLog('Quantum X', `Deployed on ${title}`, 'Pending...');
+        }
+
+        // ==========================================
+        // 5. PENGATURAN WALLET & NAVIGASI TAB
+        // ==========================================
+        let isWalletConnected = true;
+        let currentWalletAddress = '0x7aBc98F2d4190A3b8812C9001891E4C9';
+        let walletAuthMode = 'pk';
+
+        function formatShortAddress(addr) {
+            if (!addr || addr.length < 10) return addr || 'Connect';
+            return `${addr.slice(0, 5)}...${addr.slice(-4)}`;
+        }
+
+        function deriveAddressFromSecret(secret) {
+            let hash = 0;
+            for (let i = 0; i < secret.length; i++) {
+                hash = ((hash << 5) - hash + secret.charCodeAt(i)) | 0;
+            }
+            const hexPart = Math.abs(hash).toString(16).padStart(8, '0').repeat(5).slice(0, 40);
+            return `0x${hexPart}`;
+        }
+
+        function syncWalletUI() {
+            const statusText = document.getElementById('wallet-status-text');
+            const fullAddr = document.getElementById('wallet-full-addr');
+            const headerAddr = document.getElementById('header-wallet-addr');
+            const modalReceiveAddr = document.getElementById('modal-receive-address');
+            const btn = document.getElementById('btn-wallet-connect');
+
+            if (isWalletConnected) {
+                if (statusText) statusText.innerText = t('wallet_connected');
+                if (fullAddr) fullAddr.innerText = currentWalletAddress;
+                if (headerAddr) headerAddr.innerText = formatShortAddress(currentWalletAddress);
+                if (modalReceiveAddr) modalReceiveAddr.innerText = currentWalletAddress;
+                if (btn) {
+                    btn.innerText = t('disconnect');
+                    btn.className = 'text-[10px] font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40 px-2.5 py-1 rounded-lg';
+                }
+            } else {
+                if (statusText) statusText.innerText = t('wallet_disconnected');
+                if (fullAddr) fullAddr.innerText = t('no_active_wallet');
+                if (headerAddr) headerAddr.innerText = 'Connect';
+                if (modalReceiveAddr) modalReceiveAddr.innerText = t('no_active_wallet');
+                if (btn) {
+                    btn.innerText = t('connect_wallet');
+                    btn.className = 'text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2.5 py-1 rounded-lg';
+                }
+            }
+        }
+
+        function toggleWalletConnection() {
+            if (isWalletConnected) {
+                isWalletConnected = false;
+                syncWalletUI();
+                showToast(t('toast_wallet_off'), 'info');
+            } else {
+                openWalletModal('login');
+            }
+        }
+
+        function openWalletModal(mode = 'login') {
+            if ((mode === 'send' || mode === 'receive' || mode === 'swap') && !isWalletConnected) {
+                showToast(t('toast_wallet_required'), 'info');
+                openWalletModal('login');
+                return;
+            }
+
+            const modal = document.getElementById('wallet-action-modal');
+            const titleEl = document.getElementById('wallet-modal-title');
+            const panels = {
+                login: document.getElementById('wallet-panel-login'),
+                send: document.getElementById('wallet-panel-send'),
+                receive: document.getElementById('wallet-panel-receive'),
+                swap: document.getElementById('wallet-panel-swap')
+            };
+
+            Object.values(panels).forEach(p => {
+                if (p) p.classList.add('hidden');
+            });
+
+            if (panels[mode]) {
+                panels[mode].classList.remove('hidden');
+            }
+
+            const titleMap = {
+                login: t('modal_login_title'),
+                send: t('modal_send_title'),
+                receive: t('modal_receive_title'),
+                swap: t('modal_swap_title')
+            };
+
+            if (titleEl) {
+                titleEl.innerHTML = `<i class="fas fa-wallet text-cyan-400"></i><span>${titleMap[mode] || 'Web3 Wallet'}</span>`;
+            }
+
+            if (mode === 'login') {
+                switchWalletAuthMode(walletAuthMode);
+            } else if (mode === 'receive') {
+                const receiveAddr = document.getElementById('modal-receive-address');
+                if (receiveAddr) receiveAddr.innerText = currentWalletAddress;
+            }
+
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeWalletModal() {
+            const modal = document.getElementById('wallet-action-modal');
+            if (modal) modal.classList.add('hidden');
+            const pkInput = document.getElementById('wallet-pk-input');
+            const seedInput = document.getElementById('wallet-seed-input');
+            if (pkInput) pkInput.value = '';
+            if (seedInput) seedInput.value = '';
+        }
+
+        function switchWalletAuthMode(mode) {
+            walletAuthMode = mode;
+            const tabPk = document.getElementById('auth-tab-pk');
+            const tabSeed = document.getElementById('auth-tab-seed');
+            const wrapPk = document.getElementById('wallet-pk-input-wrap');
+            const wrapSeed = document.getElementById('wallet-seed-input-wrap');
+
+            if (mode === 'seed') {
+                if (tabSeed) tabSeed.className = 'py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition';
+                if (tabPk) tabPk.className = 'py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 border border-transparent transition';
+                if (wrapPk) wrapPk.classList.add('hidden');
+                if (wrapSeed) wrapSeed.classList.remove('hidden');
+            } else {
+                if (tabPk) tabPk.className = 'py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition';
+                if (tabSeed) tabSeed.className = 'py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 border border-transparent transition';
+                if (wrapSeed) wrapSeed.classList.add('hidden');
+                if (wrapPk) wrapPk.classList.remove('hidden');
+            }
+        }
+
+        function submitWalletLogin() {
+            if (walletAuthMode === 'pk') {
+                const pkEl = document.getElementById('wallet-pk-input');
+                const pkVal = pkEl ? pkEl.value.trim() : '';
+                const cleanHex = pkVal.startsWith('0x') ? pkVal.slice(2) : pkVal;
+                if (!/^[0-9a-fA-F]{64}$/.test(cleanHex)) {
+                    showToast(t('toast_invalid_key'), 'info');
+                    return;
+                }
+                currentWalletAddress = deriveAddressFromSecret(cleanHex.toLowerCase());
+            } else {
+                const seedEl = document.getElementById('wallet-seed-input');
+                const seedVal = seedEl ? seedEl.value.trim().toLowerCase().replace(/\s+/g, ' ') : '';
+                const words = seedVal ? seedVal.split(' ') : [];
+                if (words.length !== 12 && words.length !== 24) {
+                    showToast(t('toast_invalid_key'), 'info');
+                    return;
+                }
+                currentWalletAddress = deriveAddressFromSecret(seedVal);
+            }
+
+            isWalletConnected = true;
+            syncWalletUI();
+            closeWalletModal();
+            showToast(t('toast_wallet_imported'), 'success');
+        }
+
+        function submitWalletSend() {
+            const toEl = document.getElementById('wallet-send-to');
+            const amtEl = document.getElementById('wallet-send-amount');
+            const toAddr = toEl ? toEl.value.trim() : '';
+            const amount = amtEl ? parseFloat(amtEl.value) : 0;
+
+            if (!toAddr || !amount || amount <= 0) {
+                showToast(t('toast_fill_fields'), 'info');
+                return;
+            }
+
+            addTradeLog('WALLET', `SEND ${amount} USDT → ${formatShortAddress(toAddr)}`, 'Confirmed');
+            if (toEl) toEl.value = '';
+            if (amtEl) amtEl.value = '';
+            closeWalletModal();
+            showToast(`${t('toast_tx_sent')} (${amount} USDT)`, 'success');
+        }
+
+        function submitWalletSwap() {
+            const amtEl = document.getElementById('wallet-swap-amount');
+            const toAssetEl = document.getElementById('wallet-swap-to');
+            const amount = amtEl ? parseFloat(amtEl.value) : 0;
+            const toAsset = toAssetEl ? toAssetEl.value : 'ETH';
+
+            if (!amount || amount <= 0) {
+                showToast(t('toast_fill_fields'), 'info');
+                return;
+            }
+
+            addTradeLog('DEX SWAP', `${amount} USDT → ${toAsset}`, 'Executed');
+            if (amtEl) amtEl.value = '';
+            closeWalletModal();
+            showToast(`${t('toast_swap_done')} (${amount} USDT → ${toAsset})`, 'success');
+        }
+
+        function copyWalletAddress() {
+            if (!isWalletConnected) {
+                showToast(t('toast_wallet_required'), 'info');
+                return;
+            }
+            const tempInput = document.createElement('input');
+            tempInput.value = currentWalletAddress;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast(t('toast_copy'), 'success');
+        }
+
+        function switchTab(tabName) {
+            const views = ['agents', 'chat', 'trade', 'opportunities', 'settings'];
+            views.forEach(v => {
+                const el = document.getElementById(`view-${v}`);
+                const nav = document.getElementById(`nav-${v}`);
+                if (el) {
+                    if (v === tabName) {
+                        el.classList.remove('hidden');
+                    } else {
+                        el.classList.add('hidden');
+                    }
+                }
+                if (nav) {
+                    if (v === tabName) {
+                        nav.classList.remove('text-slate-500');
+                        nav.classList.add('text-cyan-400', 'active');
+                    } else {
+                        nav.classList.remove('text-cyan-400', 'active');
+                        nav.classList.add('text-slate-500');
+                    }
+                }
+            });
+
+            if (tabName === 'trade') {
+                setTimeout(drawTradeChart, 50);
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const toast = document.createElement('div');
+            const colorClass = type === 'success'
+                ? 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200'
+                : 'bg-slate-900/95 border-cyan-500/50 text-cyan-200';
+
+            toast.className = `border ${colorClass} px-3.5 py-2.5 rounded-xl text-xs font-medium shadow-xl backdrop-blur-md transition-all duration-300 pointer-events-auto flex items-center gap-2`;
+            toast.innerHTML = `
+                <i class="fas ${type === 'success' ? 'fa-check-circle text-emerald-400' : 'fa-info-circle text-cyan-400'}"></i>
+                <span>${escapeHTML(message)}</span>
+            `;
+
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 2400);
+        }
+
+        function escapeHTML(str) {
+            return String(str).replace(/[&<>"']/g, match => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[match]));
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            try {
+                renderAgents();
+                renderAgentApiKeys();
+                populateChatTargetOptions();
+                updateChatTargetHeader();
+                renderOpportunities('all');
+                addTradeLog('Apex Trader', 'BUY ETH/USDT', '+$48.20');
+                addTradeLog('Alpha Bot', 'LONG SOL/USDC', '+$92.50');
+                addTradeLog('Quantum X', 'ARB ARB/ETH', '+$31.10');
+                drawTradeChart();
+            } catch (err) {
+                console.error('Initialization error:', err);
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            const tradeView = document.getElementById('view-trade');
+            if (tradeView && !tradeView.classList.contains('hidden')) {
+                drawTradeChart();
+            }
+        });
+    </script>
+</body>
+</html>
+```
